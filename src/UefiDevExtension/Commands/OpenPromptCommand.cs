@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel.Design;
 using System.Diagnostics;
 using System.IO;
+using System.Text;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using UefiDevExtension.Options;
@@ -26,20 +28,9 @@ namespace UefiDevExtension.Commands
             _package = package ?? throw new ArgumentNullException(nameof(package));
             commandService = commandService ?? throw new ArgumentNullException(nameof(commandService));
 
-            // Open Prompt
-            var promptId = new CommandID(CommandSet, CmdIdOpenPrompt);
-            var promptItem = new MenuCommand(ExecuteOpenPrompt, promptId);
-            commandService.AddCommand(promptItem);
-
-            // Open Tool Window
-            var toolWinId = new CommandID(CommandSet, CmdIdToolWindow);
-            var toolWinItem = new MenuCommand(ExecuteOpenToolWindow, toolWinId);
-            commandService.AddCommand(toolWinItem);
-
-            // Open Options
-            var optId = new CommandID(CommandSet, CmdIdOptions);
-            var optItem = new MenuCommand(ExecuteOpenOptions, optId);
-            commandService.AddCommand(optItem);
+            commandService.AddCommand(new MenuCommand(ExecuteOpenPrompt, new CommandID(CommandSet, CmdIdOpenPrompt)));
+            commandService.AddCommand(new MenuCommand(ExecuteOpenToolWindow, new CommandID(CommandSet, CmdIdToolWindow)));
+            commandService.AddCommand(new MenuCommand(ExecuteOpenOptions, new CommandID(CommandSet, CmdIdOptions)));
         }
 
         public static async Task InitializeAsync(AsyncPackage package)
@@ -52,41 +43,90 @@ namespace UefiDevExtension.Commands
             }
         }
 
+        internal static bool LaunchDeveloperShell(out string? errorMessage)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            errorMessage = null;
+
+            var options = UefiOptionsPage.Instance;
+            string workspace = UefiBuildService.ResolveWorkspace(options);
+            string edkSetup = Path.Combine(workspace, "edksetup.bat");
+
+            var commands = new List<string>();
+            if (Directory.Exists(workspace))
+            {
+                commands.Add($"cd /d \"{workspace}\"");
+                commands.Add($"set \"WORKSPACE={workspace}\"");
+            }
+
+            if (!string.IsNullOrWhiteSpace(options.PackagesPath))
+            {
+                commands.Add($"set \"PACKAGES_PATH={options.PackagesPath}\"");
+            }
+
+            string? nasmExe = ToolEnvironmentService.FindNasmExecutable();
+            if (nasmExe != null)
+            {
+                string? nasmDir = Path.GetDirectoryName(nasmExe);
+                if (!string.IsNullOrEmpty(nasmDir))
+                {
+                    commands.Add($"set \"NASM_PREFIX={nasmDir!.TrimEnd(Path.DirectorySeparatorChar)}\\\"");
+                    commands.Add($"set \"PATH={nasmDir};%PATH%\"");
+                }
+            }
+
+            string? iaslExe = ToolEnvironmentService.FindIaslExecutable();
+            if (iaslExe != null)
+            {
+                string? iaslDir = Path.GetDirectoryName(iaslExe);
+                if (!string.IsNullOrEmpty(iaslDir))
+                {
+                    commands.Add($"set \"IASL_PREFIX={iaslDir!.TrimEnd(Path.DirectorySeparatorChar)}\\\"");
+                    commands.Add($"set \"PATH={iaslDir};%PATH%\"");
+                }
+            }
+
+            if (File.Exists(edkSetup))
+            {
+                commands.Add("call edksetup.bat");
+            }
+
+            string cmdArgs = commands.Count > 0
+                ? $"/k \"{string.Join(" && ", commands)}\""
+                : "/k";
+
+            var psi = new ProcessStartInfo
+            {
+                FileName = "cmd.exe",
+                Arguments = cmdArgs,
+                WorkingDirectory = Directory.Exists(workspace) ? workspace : Environment.CurrentDirectory,
+                UseShellExecute = true
+            };
+
+            try
+            {
+                Process.Start(psi);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                errorMessage = ex.Message;
+                return false;
+            }
+        }
+
         private void ExecuteOpenPrompt(object sender, EventArgs e)
         {
             _ = _package.JoinableTaskFactory.RunAsync(async () =>
             {
                 await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-                var options = UefiOptionsPage.Instance;
-                string workspace = UefiBuildService.ResolveWorkspace(options);
-                string edkSetup = Path.Combine(workspace, "edksetup.bat");
-
-                string initCmd = File.Exists(edkSetup)
-                    ? $"/k \"cd /d \"{workspace}\" && call edksetup.bat\""
-                    : $"/k \"cd /d \"{workspace}\"\"";
-
-                var psi = new ProcessStartInfo
+                if (LaunchDeveloperShell(out string? error))
                 {
-                    FileName = "cmd.exe",
-                    Arguments = initCmd,
-                    WorkingDirectory = Directory.Exists(workspace) ? workspace : Environment.CurrentDirectory,
-                    UseShellExecute = true
-                };
-
-                psi.EnvironmentVariables["WORKSPACE"] = workspace;
-                if (!string.IsNullOrWhiteSpace(options.PackagesPath))
-                {
-                    psi.EnvironmentVariables["PACKAGES_PATH"] = options.PackagesPath;
-                }
-
-                try
-                {
-                    Process.Start(psi);
                     await UefiBuildService.SetStatusBarAsync("UEFI: Opened Developer Prompt");
                 }
-                catch (Exception ex)
+                else
                 {
-                    await UefiBuildService.WriteLineAsync($"Error opening shell: {ex.Message}");
+                    await UefiBuildService.WriteLineAsync($"Error opening shell: {error}");
                 }
             });
         }

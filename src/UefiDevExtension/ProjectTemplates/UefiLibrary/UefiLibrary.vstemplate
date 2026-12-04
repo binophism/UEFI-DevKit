@@ -1,0 +1,27 @@
+<VSTemplate Version="3.0.0" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005" Type="Project">
+  <TemplateData>
+    <Name>UEFI Library (EDK II)</Name>
+    <TemplateID>Uefi.Library.Project</TemplateID>
+    <Description>Creates a reusable EDK II LibraryClass project (BASE / UEFI_DRIVER / UEFI_APPLICATION) with C header, source, INF, and DSC.</Description>
+    <ProjectType>VC</ProjectType>
+    <SortOrder>40</SortOrder>
+    <CreateNewFolder>true</CreateNewFolder>
+    <DefaultName>UefiLib</DefaultName>
+    <ProvideDefaultName>true</ProvideDefaultName>
+    <LocationField>Enabled</LocationField>
+    <EnableLocationBrowseButton>true</EnableLocationBrowseButton>
+    <CreateInPlace>true</CreateInPlace>
+    <Icon>__TemplateIcon.ico</Icon>
+    <LanguageTag>C++</LanguageTag>
+    <PlatformTag>Windows</PlatformTag>
+    <ProjectTypeTag>Other</ProjectTypeTag>
+  </TemplateData>
+  <TemplateContent>
+    <Project TargetFileName="$safeprojectname$.vcxproj" File="Project.vcxproj" ReplaceParameters="true">
+      <ProjectItem ReplaceParameters="true" TargetFileName="$safeprojectname$.c">UefiLibrary.c</ProjectItem>
+      <ProjectItem ReplaceParameters="true" TargetFileName="$safeprojectname$.h">UefiLibrary.h</ProjectItem>
+      <ProjectItem ReplaceParameters="true" TargetFileName="$safeprojectname$.inf">UefiLibrary.inf</ProjectItem>
+      <ProjectItem ReplaceParameters="true" TargetFileName="$safeprojectname$.dsc">UefiLibrary.dsc</ProjectItem>
+    </Project>
+  </TemplateContent>
+</VSTemplate>

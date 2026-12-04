@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CodeSnippets xmlns="http://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+  <CodeSnippet Format="1.0.0">
+    <Header>
+      <Title>UEFI InstallMultipleProtocolInterfaces</Title>
+      <Author>MohammadMahdi Anbaraki</Author>
+      <Description>Install a protocol interface on a new or existing EFI handle</Description>
+      <Shortcut>uefiinstall</Shortcut>
+    </Header>
+    <Snippet>
+      <Declarations>
+        <Literal>
+          <ID>HandleVar</ID>
+          <ToolTip>Handle variable</ToolTip>
+          <Default>mDriverHandle</Default>
+        </Literal>
+        <Literal>
+          <ID>ProtocolGuid</ID>
+          <ToolTip>Protocol GUID symbol</ToolTip>
+          <Default>gMyCustomProtocolGuid</Default>
+        </Literal>
+        <Literal>
+          <ID>InterfacePtr</ID>
+          <ToolTip>Protocol interface instance pointer</ToolTip>
+          <Default>&amp;mMyProtocol</Default>
+        </Literal>
+      </Declarations>
+      <Code Language="cpp">
+        <![CDATA[EFI_STATUS  Status;
+
+Status = gBS->InstallMultipleProtocolInterfaces (
+                &$HandleVar$,
+                &$ProtocolGuid$,
+                $InterfacePtr$,
+                NULL
+                );
+if (EFI_ERROR (Status)) {
+  DEBUG ((DEBUG_ERROR, "InstallMultipleProtocolInterfaces failed: %r\n", Status));
+  return Status;
+}$end$]]>
+      </Code>
+    </Snippet>
+  </CodeSnippet>
+</CodeSnippets>

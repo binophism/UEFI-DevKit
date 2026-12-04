@@ -5,9 +5,10 @@ cmake_minimum_required(VERSION 3.21)
 # project drives MSBuild for the real build and layers CMake on top for what CMake is good at:
 # one entry point (configure / build / test / install), presets, and CTest-based package checks.
 
-set(UEFIDEVKIT_PROJECT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/UefiDevExtension")
-set(UEFIDEVKIT_CSPROJ      "${UEFIDEVKIT_PROJECT_DIR}/UefiDevExtension.csproj")
-set(UEFIDEVKIT_MANIFEST    "${UEFIDEVKIT_PROJECT_DIR}/source.extension.vsixmanifest")
+set(UEFIDEVKIT_PROJECT_DIR  "${CMAKE_CURRENT_SOURCE_DIR}/src/UefiDevExtension")
+set(UEFIDEVKIT_CSPROJ       "${UEFIDEVKIT_PROJECT_DIR}/UefiDevExtension.csproj")
+set(UEFIDEVKIT_MANIFEST     "${UEFIDEVKIT_PROJECT_DIR}/source.extension.vsixmanifest")
+set(UEFIDEVKIT_TESTS_CSPROJ "${CMAKE_CURRENT_SOURCE_DIR}/tests/UefiDevExtension.Tests/UefiDevExtension.Tests.csproj")
 
 # The VSIX manifest is the single source of truth for the version.
 file(READ "${UEFIDEVKIT_MANIFEST}" _uefidevkit_manifest)
@@ -51,6 +52,7 @@ set(_msbuild_config "$<IF:$<CONFIG:Debug>,Debug,Release>")
 
 set(_vsix_built "${UEFIDEVKIT_MSBUILD_OUTPUT_ROOT}/bin/${_msbuild_config}/net472/UefiDevExtension.vsix")
 set(_vsix_dist  "${CMAKE_BINARY_DIR}/dist/$<CONFIG>/UefiDevKit-${UEFIDEVKIT_VERSION}.vsix")
+set(_tests_dll  "${CMAKE_CURRENT_SOURCE_DIR}/tests/UefiDevExtension.Tests/bin/${_msbuild_config}/net472/UefiDevExtension.Tests.dll")
 
 # --- Build ---------------------------------------------------------------------------------
 # MSBuild restores NuGet packages (-restore), compiles, and produces the .vsix. The result is
@@ -67,6 +69,16 @@ add_custom_target(vsix ALL
   VERBATIM
   USES_TERMINAL)
 
+add_custom_target(unit_tests ALL
+  COMMAND "${MSBuild_EXECUTABLE}" "${UEFIDEVKIT_TESTS_CSPROJ}"
+          -restore -nologo -m -nodeReuse:false -verbosity:minimal
+          "-p:Configuration=${_msbuild_config}"
+          ${UEFIDEVKIT_MSBUILD_ARGS}
+  DEPENDS vsix
+  COMMENT "Building UEFI Dev Kit unit tests with MSBuild"
+  VERBATIM
+  USES_TERMINAL)
+
 add_custom_target(vsix_clean
   COMMAND "${MSBuild_EXECUTABLE}" "${UEFIDEVKIT_CSPROJ}"
           -restore -t:Clean -nologo -nodeReuse:false -verbosity:minimal
@@ -79,12 +91,6 @@ add_custom_target(vsix_clean
 # --- Visual Studio solution ----------------------------------------------------------------
 # With a Visual Studio generator (see build.ps1) the generated solution also contains the
 # real C# project, so the sources can be browsed, edited and debugged in the IDE.
-#
-# The C# project depends on 'vsix' (not the other way round): in the IDE the 'vsix' target does
-# the real work first (restore, build, copy to dist/) and the C# project then finds everything up
-# to date, so the two never build the same files in parallel. It is kept out of ALL_BUILD because
-# a Visual Studio C++ project referencing a C# project builds it with Platform=x64, which writes
-# to the wrong folder and breaks NuGet resolution; `cmake --build` only needs the 'vsix' target.
 if(CMAKE_GENERATOR MATCHES "^Visual Studio")
   include_external_msproject(UefiDevExtension "${UEFIDEVKIT_CSPROJ}"
     TYPE FAE04EC0-301F-11D3-BF4B-00C04F79EFBC
@@ -96,12 +102,26 @@ endif()
 
 # --- Tests ---------------------------------------------------------------------------------
 # Run after building:  ctest --test-dir build -C Release
+get_filename_component(_msbuild_bin_dir "${MSBuild_EXECUTABLE}" DIRECTORY)
+get_filename_component(_msbuild_cur_dir "${_msbuild_bin_dir}" DIRECTORY)
+get_filename_component(_msbuild_root_dir "${_msbuild_cur_dir}" DIRECTORY)
+get_filename_component(_vs_install_dir "${_msbuild_root_dir}" DIRECTORY)
+find_program(VSTest_EXECUTABLE
+  NAMES vstest.console vstest.console.exe
+  HINTS "${_vs_install_dir}/Common7/IDE/Extensions/TestPlatform"
+        "${_vs_install_dir}/Common7/IDE/CommonExtensions/Microsoft/TestWindow")
+
 enable_testing()
 add_test(NAME vsix.package
   COMMAND "${CMAKE_COMMAND}"
           "-DVSIX_FILE=${_vsix_dist}"
           "-DEXPECTED_VERSION=${UEFIDEVKIT_VERSION}"
           -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/VerifyVsix.cmake")
+
+if(VSTest_EXECUTABLE)
+  add_test(NAME unit.tests
+    COMMAND "${VSTest_EXECUTABLE}" "${_tests_dll}")
+endif()
 
 # --- Install -------------------------------------------------------------------------------
 # cmake --install build --config Release --prefix <dir>

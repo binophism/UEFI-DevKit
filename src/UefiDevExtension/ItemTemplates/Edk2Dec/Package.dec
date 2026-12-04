@@ -1,0 +1,24 @@
+## @file
+#  Package Declaration file for $safeitemname$.
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  DEC_SPECIFICATION              = 0x00010005
+  PACKAGE_NAME                   = $safeitemname$
+  PACKAGE_GUID                   = $guid1$
+  PACKAGE_VERSION                = 0.1
+
+[Includes]
+  Include
+
+[LibraryClasses]
+
+[Guids]
+
+[Protocols]
+
+[Ppis]
+
+[PcdsFixedAtBuild]

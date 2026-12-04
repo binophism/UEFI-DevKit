@@ -1,0 +1,25 @@
+## @file
+#  Module Information file for EDK II Library.
+#
+#  Copyright (c) 2026, MohammadMahdi Anbaraki. All rights reserved.
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = $safeprojectname$
+  FILE_GUID                      = $guid2$
+  MODULE_TYPE                    = BASE
+  VERSION_STRING                 = 1.0
+  LIBRARY_CLASS                  = $safeprojectname$
+
+[Sources]
+  $safeprojectname$.c
+  $safeprojectname$.h
+
+[Packages]
+  MdePkg/MdePkg.dec
+
+[LibraryClasses]
+  BaseLib
+  DebugLib

@@ -1,0 +1,26 @@
+<VSTemplate Version="3.0.0" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005" Type="Project">
+  <TemplateData>
+    <Name>UEFI Runtime Driver (EDK II)</Name>
+    <TemplateID>Uefi.RuntimeDriver.Project</TemplateID>
+    <Description>Creates a C-based UEFI DXE Runtime Driver (DXE_RUNTIME_DRIVER) project for EDK II with ExitBootServices and SetVirtualAddressMap support.</Description>
+    <ProjectType>VC</ProjectType>
+    <SortOrder>30</SortOrder>
+    <CreateNewFolder>true</CreateNewFolder>
+    <DefaultName>UefiRuntimeDriver</DefaultName>
+    <ProvideDefaultName>true</ProvideDefaultName>
+    <LocationField>Enabled</LocationField>
+    <EnableLocationBrowseButton>true</EnableLocationBrowseButton>
+    <CreateInPlace>true</CreateInPlace>
+    <Icon>__TemplateIcon.ico</Icon>
+    <LanguageTag>C++</LanguageTag>
+    <PlatformTag>Windows</PlatformTag>
+    <ProjectTypeTag>Other</ProjectTypeTag>
+  </TemplateData>
+  <TemplateContent>
+    <Project TargetFileName="$safeprojectname$.vcxproj" File="Project.vcxproj" ReplaceParameters="true">
+      <ProjectItem ReplaceParameters="true" TargetFileName="$safeprojectname$.c">RuntimeDriver.c</ProjectItem>
+      <ProjectItem ReplaceParameters="true" TargetFileName="$safeprojectname$.inf">UefiRuntimeDriver.inf</ProjectItem>
+      <ProjectItem ReplaceParameters="true" TargetFileName="$safeprojectname$.dsc">UefiRuntimeDriver.dsc</ProjectItem>
+    </Project>
+  </TemplateContent>
+</VSTemplate>

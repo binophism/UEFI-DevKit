@@ -1,0 +1,14 @@
+<VSTemplate Version="3.0.0" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005" Type="Item">
+  <TemplateData>
+    <DefaultName>Module.inf</DefaultName>
+    <Name>EDK II Module (.inf)</Name>
+    <Description>Creates a standard EDK II module information (.inf) file.</Description>
+    <ProjectType>VC</ProjectType>
+    <SortOrder>10</SortOrder>
+    <Icon>__TemplateIcon.ico</Icon>
+    <TemplateID>Uefi.Item.Inf</TemplateID>
+  </TemplateData>
+  <TemplateContent>
+    <ProjectItem ReplaceParameters="true" TargetFileName="$fileinputname$.inf">Module.inf</ProjectItem>
+  </TemplateContent>
+</VSTemplate>

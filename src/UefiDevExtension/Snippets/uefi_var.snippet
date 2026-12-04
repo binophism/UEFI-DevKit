@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CodeSnippets xmlns="http://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+  <CodeSnippet Format="1.0.0">
+    <Header>
+      <Title>UEFI GetVariable</Title>
+      <Author>MohammadMahdi Anbaraki</Author>
+      <Description>Read a UEFI NVRAM variable via gRT->GetVariable</Description>
+      <Shortcut>uefivar</Shortcut>
+    </Header>
+    <Snippet>
+      <Declarations>
+        <Literal>
+          <ID>VarName</ID>
+          <ToolTip>UEFI variable name</ToolTip>
+          <Default>MyVar</Default>
+        </Literal>
+        <Literal>
+          <ID>VendorGuid</ID>
+          <ToolTip>Vendor GUID symbol</ToolTip>
+          <Default>gEfiGlobalVariableGuid</Default>
+        </Literal>
+        <Literal>
+          <ID>DataType</ID>
+          <ToolTip>Data type of the variable value</ToolTip>
+          <Default>UINT32</Default>
+        </Literal>
+      </Declarations>
+      <Code Language="cpp">
+        <![CDATA[$DataType$    Value = 0;
+UINTN       DataSize = sizeof ($DataType$);
+UINT32      Attributes = 0;
+EFI_STATUS  Status;
+
+Status = gRT->GetVariable (
+                L"$VarName$",
+                &$VendorGuid$,
+                &Attributes,
+                &DataSize,
+                &Value
+                );
+if (EFI_ERROR (Status)) {
+  DEBUG ((DEBUG_WARN, "GetVariable($VarName$) failed: %r\n", Status));
+}$end$]]>
+      </Code>
+    </Snippet>
+  </CodeSnippet>
+</CodeSnippets>

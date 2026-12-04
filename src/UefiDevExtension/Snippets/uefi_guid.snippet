@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CodeSnippets xmlns="http://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+  <CodeSnippet Format="1.0.0">
+    <Header>
+      <Title>UEFI Global EFI_GUID Definition</Title>
+      <Author>MohammadMahdi Anbaraki</Author>
+      <Description>Define a GLOBAL_REMOVE_IF_UNREFERENCED EFI_GUID variable</Description>
+      <Shortcut>uefiguid</Shortcut>
+    </Header>
+    <Snippet>
+      <Declarations>
+        <Literal>
+          <ID>GuidVar</ID>
+          <ToolTip>GUID variable name</ToolTip>
+          <Default>gMyCustomGuid</Default>
+        </Literal>
+      </Declarations>
+      <Code Language="cpp">
+        <![CDATA[GLOBAL_REMOVE_IF_UNREFERENCED EFI_GUID $GuidVar$ = { 0x00000000, 0x0000, 0x0000, { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 } };$end$]]>
+      </Code>
+    </Snippet>
+  </CodeSnippet>
+</CodeSnippets>

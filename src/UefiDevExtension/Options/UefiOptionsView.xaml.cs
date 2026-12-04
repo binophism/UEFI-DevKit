@@ -38,11 +38,15 @@ namespace UefiDevExtension.Options
             QemuPathTextBox.Text = page.QemuPath;
             OvmfPathTextBox.Text = page.OvmfBiosPath;
             MemoryTextBox.Text = page.QemuMemory;
+            SelectByContent(BootModeComboBox, page.BootMode.ToString());
             VfatTextBox.Text = page.VirtualFatDir;
             ExtraArgsTextBox.Text = page.AdditionalQemuArgs;
+            CaptureSerialCheckBox.IsChecked = page.CaptureQemuSerial;
+            UseOvmfVarsCheckBox.IsChecked = page.UseOvmfVars;
 
             ClearOutputCheckBox.IsChecked = page.ClearOutputOnBuild;
             TimestampCheckBox.IsChecked = page.ShowTimestamp;
+            ErrorListCheckBox.IsChecked = page.PopulateErrorList;
 
             AutoDetectStatus.Visibility = Visibility.Collapsed;
             UpdateWorkspaceHint();
@@ -73,11 +77,16 @@ namespace UefiDevExtension.Options
             page.QemuPath = QemuPathTextBox.Text.Trim();
             page.OvmfBiosPath = OvmfPathTextBox.Text.Trim();
             page.QemuMemory = MemoryTextBox.Text.Trim();
+            if (TryGetSelected(BootModeComboBox, out QemuBootMode bootMode))
+                page.BootMode = bootMode;
             page.VirtualFatDir = VfatTextBox.Text.Trim();
             page.AdditionalQemuArgs = ExtraArgsTextBox.Text.Trim();
+            page.CaptureQemuSerial = CaptureSerialCheckBox.IsChecked == true;
+            page.UseOvmfVars = UseOvmfVarsCheckBox.IsChecked == true;
 
             page.ClearOutputOnBuild = ClearOutputCheckBox.IsChecked == true;
             page.ShowTimestamp = TimestampCheckBox.IsChecked == true;
+            page.PopulateErrorList = ErrorListCheckBox.IsChecked == true;
             return true;
         }
 
@@ -161,7 +170,7 @@ namespace UefiDevExtension.Options
                 initial = Path.GetDirectoryName(current);
             else if (Directory.Exists(workspace) && Directory.Exists(Path.Combine(workspace, "Build")))
                 initial = Path.Combine(workspace, "Build");
-            string? file = PickFile("Select an OVMF firmware image",
+            string? file = PickFile("Select an OVMF / UEFI firmware image",
                 "Firmware images (*.fd)|*.fd|All files (*.*)|*.*", initial);
             if (file != null)
                 OvmfPathTextBox.Text = file;
@@ -197,12 +206,13 @@ namespace UefiDevExtension.Options
             string qemuHint = QemuPathTextBox.Text.Trim();
             string ovmfHint = OvmfPathTextBox.Text.Trim();
             string workspace = WorkspaceTextBox.Text.Trim();
+            TryGetSelected(ArchComboBox, out UefiArch arch);
 
             AutoDetectButton.IsEnabled = false;
             SetHint(AutoDetectDot, AutoDetectText, "Uefi.NeutralBrush", "Searching…");
             AutoDetectStatus.Visibility = Visibility.Visible;
 
-            _ = ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
+            UefiPackage.RunFireAndForget(async () =>
             {
                 string? qemu = null;
                 string? ovmf = null;
@@ -211,8 +221,8 @@ namespace UefiDevExtension.Options
                 {
                     // The OVMF search walks the workspace tree, so keep it off the UI thread.
                     (qemu, ovmf) = await Task.Run(() => (
-                        QemuRunnerService.FindQemuExecutable(qemuHint),
-                        QemuRunnerService.FindOvmfFirmware(workspace, ovmfHint)));
+                        ToolEnvironmentService.FindQemuExecutable(qemuHint, arch),
+                        ToolEnvironmentService.FindOvmfFirmware(workspace, ovmfHint, arch)));
                 }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException)
                 {
@@ -230,14 +240,14 @@ namespace UefiDevExtension.Options
                 if (error != null)
                     SetHint(AutoDetectDot, AutoDetectText, "Uefi.ErrorBrush", "Search failed: " + error);
                 else if (qemu != null && ovmf != null)
-                    SetHint(AutoDetectDot, AutoDetectText, "Uefi.SuccessBrush", "Found QEMU and OVMF");
+                    SetHint(AutoDetectDot, AutoDetectText, "Uefi.SuccessBrush", "Found QEMU and firmware");
                 else if (qemu != null)
-                    SetHint(AutoDetectDot, AutoDetectText, "Uefi.WarningBrush", "Found QEMU; no OVMF image in the workspace");
+                    SetHint(AutoDetectDot, AutoDetectText, "Uefi.WarningBrush", "Found QEMU; no firmware image in the workspace");
                 else if (ovmf != null)
-                    SetHint(AutoDetectDot, AutoDetectText, "Uefi.WarningBrush", "Found OVMF; QEMU is not installed or not on PATH");
+                    SetHint(AutoDetectDot, AutoDetectText, "Uefi.WarningBrush", "Found firmware; QEMU is not installed or not on PATH");
                 else
-                    SetHint(AutoDetectDot, AutoDetectText, "Uefi.ErrorBrush", "Neither QEMU nor OVMF was found");
-            });
+                    SetHint(AutoDetectDot, AutoDetectText, "Uefi.ErrorBrush", "Neither QEMU nor firmware was found");
+            }, "UefiDevKit/OptionsAutoDetect");
         }
 
         // ------------------------------------------------------------------ helpers

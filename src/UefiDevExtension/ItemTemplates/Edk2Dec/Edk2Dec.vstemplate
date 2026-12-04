@@ -1,0 +1,14 @@
+<VSTemplate Version="3.0.0" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005" Type="Item">
+  <TemplateData>
+    <DefaultName>Package.dec</DefaultName>
+    <Name>EDK II Package Declaration (.dec)</Name>
+    <Description>Creates a standard EDK II package declaration (.dec) file.</Description>
+    <ProjectType>VC</ProjectType>
+    <SortOrder>20</SortOrder>
+    <Icon>__TemplateIcon.ico</Icon>
+    <TemplateID>Uefi.Item.Dec</TemplateID>
+  </TemplateData>
+  <TemplateContent>
+    <ProjectItem ReplaceParameters="true" TargetFileName="$fileinputname$.dec">Package.dec</ProjectItem>
+  </TemplateContent>
+</VSTemplate>

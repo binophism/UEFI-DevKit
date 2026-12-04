@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CodeSnippets xmlns="http://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+  <CodeSnippet Format="1.0.0">
+    <Header>
+      <Title>UEFI PEIM Entry Point</Title>
+      <Author>MohammadMahdi Anbaraki</Author>
+      <Description>Standard EDK II PEI Module (PEIM) entry point</Description>
+      <Shortcut>uefipeim</Shortcut>
+    </Header>
+    <Snippet>
+      <Declarations>
+        <Literal>
+          <ID>ModuleName</ID>
+          <ToolTip>PEIM Name</ToolTip>
+          <Default>MyPeim</Default>
+        </Literal>
+      </Declarations>
+      <Code Language="cpp">
+        <![CDATA[#include <PiPei.h>
+#include <Library/PeimEntryPoint.h>
+#include <Library/PeiServicesLib.h>
+#include <Library/DebugLib.h>
+
+EFI_STATUS
+EFIAPI
+$ModuleName$EntryPoint (
+  IN       EFI_PEI_FILE_HANDLE  FileHandle,
+  IN CONST EFI_PEI_SERVICES     **PeiServices
+  )
+{
+  DEBUG ((DEBUG_INFO, "[$ModuleName$] PEIM initialized.\n"));
+  return EFI_SUCCESS;
+}]]>
+      </Code>
+    </Snippet>
+  </CodeSnippet>
+</CodeSnippets>

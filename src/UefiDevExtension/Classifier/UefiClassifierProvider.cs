@@ -21,7 +21,7 @@ namespace UefiDevExtension.Classifier
         public IClassifier GetClassifier(ITextBuffer textBuffer)
         {
             return textBuffer.Properties.GetOrCreateSingletonProperty(() =>
-                new UefiClassifier(ClassificationRegistry, textBuffer.ContentType.TypeName));
+                new UefiClassifier(ClassificationRegistry, textBuffer.ContentType.TypeName, textBuffer));
         }
     }
 }

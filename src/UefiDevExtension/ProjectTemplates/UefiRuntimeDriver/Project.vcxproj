@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>MakeFileProj</Keyword>
+    <ProjectGuid>{$guid1$}</ProjectGuid>
+    <RootNamespace>$safeprojectname$</RootNamespace>
+    <ProjectName>$safeprojectname$</ProjectName>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="Shared">
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalOptions>/Zc:wchar_t- %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <NMakeBuildCommandLine>cmd.exe /c "pushd "$(WORKSPACE)" &amp;&amp; set "VS180COMNTOOLS=" &amp;&amp; set "VS170COMNTOOLS=" &amp;&amp; set "VS160COMNTOOLS=" &amp;&amp; call edksetup.bat &gt;nul 2&gt;&amp;1 &amp;&amp; set "PACKAGES_PATH=$(ProjectDir);$(PACKAGES_PATH)" &amp;&amp; build -p "$(ProjectDir)$safeprojectname$.dsc" -a X64 -b DEBUG &amp;&amp; popd"</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>cmd.exe /c "pushd "$(WORKSPACE)" &amp;&amp; set "VS180COMNTOOLS=" &amp;&amp; set "VS170COMNTOOLS=" &amp;&amp; set "VS160COMNTOOLS=" &amp;&amp; call edksetup.bat &gt;nul 2&gt;&amp;1 &amp;&amp; set "PACKAGES_PATH=$(ProjectDir);$(PACKAGES_PATH)" &amp;&amp; build clean -p "$(ProjectDir)$safeprojectname$.dsc" -a X64 -b DEBUG &amp;&amp; build -p "$(ProjectDir)$safeprojectname$.dsc" -a X64 -b DEBUG &amp;&amp; popd"</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>cmd.exe /c "pushd "$(WORKSPACE)" &amp;&amp; set "VS180COMNTOOLS=" &amp;&amp; set "VS170COMNTOOLS=" &amp;&amp; set "VS160COMNTOOLS=" &amp;&amp; call edksetup.bat &gt;nul 2&gt;&amp;1 &amp;&amp; set "PACKAGES_PATH=$(ProjectDir);$(PACKAGES_PATH)" &amp;&amp; build clean -p "$(ProjectDir)$safeprojectname$.dsc" -a X64 -b DEBUG &amp;&amp; popd"</NMakeCleanCommandLine>
+    <NMakeOutput>$(WORKSPACE)\Build\$safeprojectname$\DEBUG_VS2026\X64\$safeprojectname$.efi</NMakeOutput>
+    <NMakeIncludeSearchPath>$(WORKSPACE)\MdePkg\Include;$(WORKSPACE)\MdePkg\Include\X64;$(WORKSPACE)\MdeModulePkg\Include;$(NMakeIncludeSearchPath)</NMakeIncludeSearchPath>
+    <NMakePreprocessorDefinitions>_MSC_EXTENSIONS;MDE_CPU_X64;EFIAPI=__cdecl;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <NMakeBuildCommandLine>cmd.exe /c "pushd "$(WORKSPACE)" &amp;&amp; set "VS180COMNTOOLS=" &amp;&amp; set "VS170COMNTOOLS=" &amp;&amp; set "VS160COMNTOOLS=" &amp;&amp; call edksetup.bat &gt;nul 2&gt;&amp;1 &amp;&amp; set "PACKAGES_PATH=$(ProjectDir);$(PACKAGES_PATH)" &amp;&amp; build -p "$(ProjectDir)$safeprojectname$.dsc" -a X64 -b RELEASE &amp;&amp; popd"</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>cmd.exe /c "pushd "$(WORKSPACE)" &amp;&amp; set "VS180COMNTOOLS=" &amp;&amp; set "VS170COMNTOOLS=" &amp;&amp; set "VS160COMNTOOLS=" &amp;&amp; call edksetup.bat &gt;nul 2&gt;&amp;1 &amp;&amp; set "PACKAGES_PATH=$(ProjectDir);$(PACKAGES_PATH)" &amp;&amp; build clean -p "$(ProjectDir)$safeprojectname$.dsc" -a X64 -b RELEASE &amp;&amp; build -p "$(ProjectDir)$safeprojectname$.dsc" -a X64 -b RELEASE &amp;&amp; popd"</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>cmd.exe /c "pushd "$(WORKSPACE)" &amp;&amp; set "VS180COMNTOOLS=" &amp;&amp; set "VS170COMNTOOLS=" &amp;&amp; set "VS160COMNTOOLS=" &amp;&amp; call edksetup.bat &gt;nul 2&gt;&amp;1 &amp;&amp; set "PACKAGES_PATH=$(ProjectDir);$(PACKAGES_PATH)" &amp;&amp; build clean -p "$(ProjectDir)$safeprojectname$.dsc" -a X64 -b RELEASE &amp;&amp; popd"</NMakeCleanCommandLine>
+    <NMakeOutput>$(WORKSPACE)\Build\$safeprojectname$\RELEASE_VS2026\X64\$safeprojectname$.efi</NMakeOutput>
+    <NMakeIncludeSearchPath>$(WORKSPACE)\MdePkg\Include;$(WORKSPACE)\MdePkg\Include\X64;$(WORKSPACE)\MdeModulePkg\Include;$(NMakeIncludeSearchPath)</NMakeIncludeSearchPath>
+    <NMakePreprocessorDefinitions>_MSC_EXTENSIONS;MDE_CPU_X64;EFIAPI=__cdecl;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="$safeprojectname$.c" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="$safeprojectname$.inf" />
+    <None Include="$safeprojectname$.dsc" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

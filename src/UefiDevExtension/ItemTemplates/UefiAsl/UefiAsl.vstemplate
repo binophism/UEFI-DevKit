@@ -1,0 +1,14 @@
+<VSTemplate Version="3.0.0" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005" Type="Item">
+  <TemplateData>
+    <DefaultName>Dsdt.asl</DefaultName>
+    <Name>ACPI Source Language Table (.asl)</Name>
+    <Description>Creates a standard ACPI Source Language (.asl) table file for IASL.</Description>
+    <ProjectType>VC</ProjectType>
+    <SortOrder>70</SortOrder>
+    <Icon>__TemplateIcon.ico</Icon>
+    <TemplateID>Uefi.Item.Asl</TemplateID>
+  </TemplateData>
+  <TemplateContent>
+    <ProjectItem ReplaceParameters="true" TargetFileName="$fileinputname$.asl">Dsdt.asl</ProjectItem>
+  </TemplateContent>
+</VSTemplate>

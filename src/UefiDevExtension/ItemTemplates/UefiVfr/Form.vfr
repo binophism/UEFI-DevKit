@@ -1,0 +1,30 @@
+/** @file
+  Visual Forms Representation (VFR) file for $safeitemname$.
+
+  SPDX-License-Identifier: BSD-2-Clause-Patent
+**/
+
+#include <Guid/HiiPlatformSetupFormset.h>
+
+#define FORMSET_GUID  { 0x00000000, 0x0000, 0x0000, { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 } }
+
+formset
+  guid     = FORMSET_GUID,
+  title    = STRING_TOKEN(STR_FORMSET_TITLE),
+  help     = STRING_TOKEN(STR_FORMSET_HELP),
+  classguid = EFI_HII_PLATFORM_SETUP_FORMSET_GUID,
+
+  form formid = 1,
+    title = STRING_TOKEN(STR_MAIN_FORM_TITLE);
+
+    subtitle text = STRING_TOKEN(STR_SUBTITLE_TEXT);
+
+    checkbox varid   = MyConfig.Enabled,
+             prompt  = STRING_TOKEN(STR_ENABLE_PROMPT),
+             help    = STRING_TOKEN(STR_ENABLE_HELP),
+             flags   = CHECKBOX_DEFAULT,
+             default = TRUE,
+    endcheckbox;
+  endform;
+
+endformset;
