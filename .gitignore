@@ -5,6 +5,9 @@
 [Bb]in/
 [Oo]bj/
 .vs/
+TestResults/
 *.vsix
 *.suo
+*.user
 *.user.local
+run_disk/

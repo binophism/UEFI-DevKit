@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel.Design;
+using System.IO;
 using System.Windows.Forms;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
@@ -23,15 +24,8 @@ namespace UefiDevExtension.Commands
             _package = package ?? throw new ArgumentNullException(nameof(package));
             commandService = commandService ?? throw new ArgumentNullException(nameof(commandService));
 
-            // Open GUID Generator / Tools window
-            var genId = new CommandID(CommandSet, CmdIdGuidGenerator);
-            var genItem = new MenuCommand(ExecuteOpenWindow, genId);
-            commandService.AddCommand(genItem);
-
-            // Insert GUID directly at editor caret
-            var insertId = new CommandID(CommandSet, CmdIdInsertGuid);
-            var insertItem = new MenuCommand(ExecuteInsertGuid, insertId);
-            commandService.AddCommand(insertItem);
+            commandService.AddCommand(new MenuCommand(ExecuteOpenWindow, new CommandID(CommandSet, CmdIdGuidGenerator)));
+            commandService.AddCommand(new MenuCommand(ExecuteInsertGuid, new CommandID(CommandSet, CmdIdInsertGuid)));
         }
 
         public static async Task InitializeAsync(AsyncPackage package)
@@ -50,6 +44,10 @@ namespace UefiDevExtension.Commands
             {
                 await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
                 ToolWindowPane? window = await _package.FindToolWindowAsync(typeof(UefiToolWindow), 0, true, _package.DisposalToken);
+                if (window is UefiToolWindow uefiWindow)
+                {
+                    uefiWindow.ShowGuidGeneratorTab();
+                }
                 if (window?.Frame is IVsWindowFrame frame)
                 {
                     frame.Show();
@@ -61,22 +59,54 @@ namespace UefiDevExtension.Commands
         {
             _ = _package.JoinableTaskFactory.RunAsync(async () =>
             {
-                await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-                var dte = await _package.GetServiceAsync(typeof(EnvDTE.DTE)) as EnvDTE.DTE;
-                if (dte?.ActiveDocument?.Selection is EnvDTE.TextSelection textSelection)
+                await _package.JoinableTaskFactory.SwitchToMainThreadAsync();
+                object? service = await _package.GetServiceAsync(typeof(EnvDTE.DTE));
+                Guid guid = Guid.NewGuid();
+
+                if (service is EnvDTE.DTE dte && dte.ActiveDocument?.Selection is EnvDTE.TextSelection textSelection)
                 {
-                    Guid guid = Guid.NewGuid();
-                    string cStruct = GuidHelper.FormatCStruct(guid);
-                    textSelection.Insert(cStruct);
+                    string docPath = dte.ActiveDocument.FullName ?? string.Empty;
+                    string currentLine = string.Empty;
+                    try
+                    {
+                        var lineStart = textSelection.ActivePoint.CreateEditPoint();
+                        lineStart.StartOfLine();
+                        currentLine = lineStart.GetLines(textSelection.ActivePoint.Line, textSelection.ActivePoint.Line + 1);
+                    }
+                    catch
+                    {
+                    }
+
+                    string textToInsert = FormatContextAwareGuid(docPath, currentLine, guid);
+                    textSelection.Insert(textToInsert);
                     await UefiBuildService.SetStatusBarAsync($"UEFI: Inserted GUID {guid:D}");
                 }
                 else
                 {
-                    Guid guid = Guid.NewGuid();
                     Clipboard.SetText(GuidHelper.FormatCStruct(guid));
-                    await UefiBuildService.SetStatusBarAsync($"UEFI: No active editor. Copied GUID to clipboard.");
+                    await UefiBuildService.SetStatusBarAsync("UEFI: No active editor. Copied GUID to clipboard.");
                 }
             });
+        }
+
+        internal static string FormatContextAwareGuid(string documentPath, string currentLine, Guid guid)
+        {
+            string ext = Path.GetExtension(documentPath);
+            if (string.Equals(ext, ".inf", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(ext, ".dsc", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(ext, ".fdf", StringComparison.OrdinalIgnoreCase))
+            {
+                return GuidHelper.FormatRegistry(guid);
+            }
+
+            if (string.Equals(ext, ".dec", StringComparison.OrdinalIgnoreCase))
+            {
+                if (currentLine.IndexOf("PACKAGE_GUID", StringComparison.OrdinalIgnoreCase) >= 0)
+                    return GuidHelper.FormatRegistry(guid);
+                return GuidHelper.FormatCStruct(guid);
+            }
+
+            return GuidHelper.FormatCStruct(guid);
         }
     }
 }

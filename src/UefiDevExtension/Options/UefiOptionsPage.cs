@@ -1,6 +1,5 @@
 using System;
 using System.ComponentModel;
-using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using Microsoft.VisualStudio.Shell;
@@ -21,6 +20,12 @@ namespace UefiDevExtension.Options
         DEBUG,
         RELEASE,
         NOOPT
+    }
+
+    public enum QemuBootMode
+    {
+        Auto,
+        ShellOnly
     }
 
     [ComVisible(true)]
@@ -79,7 +84,7 @@ namespace UefiDevExtension.Options
 
         [Category("EDK II Build Settings")]
         [DisplayName("Tool Chain Tag")]
-        [Description("Optional tool chain identifier in Conf/tools_def.txt. Leave empty to use EDK II target.txt default.")]
+        [Description("Optional tool chain identifier in Conf/tools_def.txt. Leave empty to auto-detect or use Conf/target.txt default.")]
         public string ToolChainTag { get; set; } = string.Empty;
 
         [Category("EDK II Build Settings")]
@@ -94,7 +99,7 @@ namespace UefiDevExtension.Options
 
         [Category("QEMU & OVMF Emulation")]
         [DisplayName("QEMU Executable Path")]
-        [Description("Path to qemu-system-x86_64.exe (or auto-detected from PATH / standard installs).")]
+        [Description("Path to qemu-system-x86_64.exe (or auto-detected from PATH / standard installs for the target architecture).")]
         public string QemuPath { get; set; } = @"qemu-system-x86_64";
 
         [Category("QEMU & OVMF Emulation")]
@@ -113,8 +118,23 @@ namespace UefiDevExtension.Options
         public string VirtualFatDir { get; set; } = string.Empty;
 
         [Category("QEMU & OVMF Emulation")]
+        [DisplayName("Boot Mode")]
+        [Description("Auto runs the built UEFI application or loads the active driver; ShellOnly starts cleanly in the UEFI Shell.")]
+        public QemuBootMode BootMode { get; set; } = QemuBootMode.Auto;
+
+        [Category("QEMU & OVMF Emulation")]
+        [DisplayName("Capture Serial Console to Output Window")]
+        [Description("Attach -serial stdio (unless -serial is already set) and stream firmware/DEBUG serial output into Visual Studio.")]
+        public bool CaptureQemuSerial { get; set; } = true;
+
+        [Category("QEMU & OVMF Emulation")]
+        [DisplayName("Use Writable OVMF_VARS NVRAM")]
+        [Description("When booting split OVMF_CODE.fd, attach a writable copy of OVMF_VARS.fd so UEFI runtime variables persist.")]
+        public bool UseOvmfVars { get; set; } = true;
+
+        [Category("QEMU & OVMF Emulation")]
         [DisplayName("Additional QEMU Arguments")]
-        [Description("Extra arguments to append when launching QEMU (e.g. -serial stdio -net none).")]
+        [Description("Extra arguments to append when launching QEMU (e.g. -net none -debugcon file:debug.log -global isa-debugcon.iobase=0x402).")]
         public string AdditionalQemuArgs { get; set; } = "-net none";
 
         [Category("Output Window")]
@@ -127,7 +147,17 @@ namespace UefiDevExtension.Options
         [Description("Prefix output messages with time stamps.")]
         public bool ShowTimestamp { get; set; } = true;
 
+        [Category("Output Window")]
+        [DisplayName("Populate Visual Studio Error List")]
+        [Description("Parse MSVC, EDK II, NASM, and IASL diagnostics into the Visual Studio Error List window.")]
+        public bool PopulateErrorList { get; set; } = true;
+
         public static UefiOptionsPage Instance =>
             UefiPackage.Instance?.GetDialogPage(typeof(UefiOptionsPage)) as UefiOptionsPage ?? new UefiOptionsPage();
+
+        internal static void NotifySettingsChanged()
+        {
+            SettingsChanged?.Invoke(null, EventArgs.Empty);
+        }
     }
 }

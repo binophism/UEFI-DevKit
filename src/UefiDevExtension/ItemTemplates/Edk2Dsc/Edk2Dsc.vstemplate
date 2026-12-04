@@ -1,0 +1,14 @@
+<VSTemplate Version="3.0.0" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005" Type="Item">
+  <TemplateData>
+    <DefaultName>Platform.dsc</DefaultName>
+    <Name>EDK II Platform Description (.dsc)</Name>
+    <Description>Creates a standard EDK II platform description (.dsc) file.</Description>
+    <ProjectType>VC</ProjectType>
+    <SortOrder>30</SortOrder>
+    <Icon>__TemplateIcon.ico</Icon>
+    <TemplateID>Uefi.Item.Dsc</TemplateID>
+  </TemplateData>
+  <TemplateContent>
+    <ProjectItem ReplaceParameters="true" TargetFileName="$fileinputname$.dsc">Platform.dsc</ProjectItem>
+  </TemplateContent>
+</VSTemplate>

@@ -14,10 +14,26 @@
           <ButtonText>UEFI Development</ButtonText>
         </Strings>
       </Menu>
+
+      <!-- Editor context submenu -->
+      <Menu guid="guidUefiPackageCmdSet" id="UefiCodeWinSubMenu" priority="0x0100" type="Menu">
+        <Parent guid="guidUefiPackageCmdSet" id="UefiCodeWinGroup" />
+        <Strings>
+          <ButtonText>UEFI Dev Kit</ButtonText>
+        </Strings>
+      </Menu>
+
+      <!-- Optional UEFI Development Toolbar (View -> Toolbars -> UEFI Development) -->
+      <Menu guid="guidUefiPackageCmdSet" id="UefiToolbar" priority="0x0000" type="Toolbar">
+        <CommandFlag>NotInTBList</CommandFlag>
+        <Strings>
+          <ButtonText>UEFI Development</ButtonText>
+        </Strings>
+      </Menu>
     </Menus>
 
     <Groups>
-      <!-- Commands inside the Extensions -> UEFI Development submenu -->
+      <!-- Extensions -> UEFI Development -->
       <Group guid="guidUefiPackageCmdSet" id="UefiExtMenuGroup" priority="0x0100">
         <Parent guid="guidSHLMainMenu" id="IDM_VS_MENU_EXTENSIONS" />
       </Group>
@@ -41,6 +57,30 @@
       <Group guid="guidUefiPackageCmdSet" id="UefiConfigGroup" priority="0x0500">
         <Parent guid="guidUefiPackageCmdSet" id="UefiExtensionsSubMenu" />
       </Group>
+
+      <!-- Toolbar groups -->
+      <Group guid="guidUefiPackageCmdSet" id="UefiToolbarBuildGroup" priority="0x0100">
+        <Parent guid="guidUefiPackageCmdSet" id="UefiToolbar" />
+      </Group>
+      <Group guid="guidUefiPackageCmdSet" id="UefiToolbarQemuGroup" priority="0x0200">
+        <Parent guid="guidUefiPackageCmdSet" id="UefiToolbar" />
+      </Group>
+      <Group guid="guidUefiPackageCmdSet" id="UefiToolbarToolsGroup" priority="0x0300">
+        <Parent guid="guidUefiPackageCmdSet" id="UefiToolbar" />
+      </Group>
+
+      <!-- Editor context menu -->
+      <Group guid="guidUefiPackageCmdSet" id="UefiCodeWinGroup" priority="0x0600">
+        <Parent guid="guidSHLMainMenu" id="IDM_VS_CTXT_CODEWIN" />
+      </Group>
+      <Group guid="guidUefiPackageCmdSet" id="UefiCodeWinMenuGroup" priority="0x0100">
+        <Parent guid="guidUefiPackageCmdSet" id="UefiCodeWinSubMenu" />
+      </Group>
+
+      <!-- Solution Explorer item context menu -->
+      <Group guid="guidUefiPackageCmdSet" id="UefiItemNodeGroup" priority="0x0600">
+        <Parent guid="guidSHLMainMenu" id="IDM_VS_CTXT_ITEMNODE" />
+      </Group>
     </Groups>
 
     <Buttons>
@@ -62,6 +102,15 @@
         </Strings>
       </Button>
 
+      <Button guid="guidUefiPackageCmdSet" id="cmdidBuildModule" priority="0x0150" type="Button">
+        <Parent guid="guidUefiPackageCmdSet" id="UefiBuildGroup" />
+        <Icon guid="ImageCatalogGuid" id="BuildSelection" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
+        <Strings>
+          <ButtonText>Build Active Module (INF)</ButtonText>
+        </Strings>
+      </Button>
+
       <Button guid="guidUefiPackageCmdSet" id="cmdidRebuild" priority="0x0200" type="Button">
         <Parent guid="guidUefiPackageCmdSet" id="UefiBuildGroup" />
         <Icon guid="ImageCatalogGuid" id="Refresh" />
@@ -80,6 +129,15 @@
         </Strings>
       </Button>
 
+      <Button guid="guidUefiPackageCmdSet" id="cmdidCancelBuild" priority="0x0400" type="Button">
+        <Parent guid="guidUefiPackageCmdSet" id="UefiBuildGroup" />
+        <Icon guid="ImageCatalogGuid" id="CancelBuild" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
+        <Strings>
+          <ButtonText>Cancel Active UEFI Build</ButtonText>
+        </Strings>
+      </Button>
+
       <Button guid="guidUefiPackageCmdSet" id="cmdidRunQemu" priority="0x0100" type="Button">
         <Parent guid="guidUefiPackageCmdSet" id="UefiEmulatorGroup" />
         <Icon guid="ImageCatalogGuid" id="Run" />
@@ -89,7 +147,34 @@
         </Strings>
       </Button>
 
-      <Button guid="guidUefiPackageCmdSet" id="cmdidGuidGenerator" priority="0x0100" type="Button">
+      <Button guid="guidUefiPackageCmdSet" id="cmdidRunQemuGdb" priority="0x0200" type="Button">
+        <Parent guid="guidUefiPackageCmdSet" id="UefiEmulatorGroup" />
+        <Icon guid="ImageCatalogGuid" id="DebugSelection" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
+        <Strings>
+          <ButtonText>Run in QEMU (Wait for GDB)</ButtonText>
+        </Strings>
+      </Button>
+
+      <Button guid="guidUefiPackageCmdSet" id="cmdidStopQemu" priority="0x0300" type="Button">
+        <Parent guid="guidUefiPackageCmdSet" id="UefiEmulatorGroup" />
+        <Icon guid="ImageCatalogGuid" id="Stop" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
+        <Strings>
+          <ButtonText>Stop Running QEMU</ButtonText>
+        </Strings>
+      </Button>
+
+      <Button guid="guidUefiPackageCmdSet" id="cmdidOpenReferencedFile" priority="0x0100" type="Button">
+        <Parent guid="guidUefiPackageCmdSet" id="UefiHelpersGroup" />
+        <Icon guid="ImageCatalogGuid" id="GoToDeclaration" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
+        <Strings>
+          <ButtonText>Open Referenced EDK II File</ButtonText>
+        </Strings>
+      </Button>
+
+      <Button guid="guidUefiPackageCmdSet" id="cmdidGuidGenerator" priority="0x0200" type="Button">
         <Parent guid="guidUefiPackageCmdSet" id="UefiHelpersGroup" />
         <Icon guid="ImageCatalogGuid" id="Key" />
         <CommandFlag>IconIsMoniker</CommandFlag>
@@ -98,7 +183,7 @@
         </Strings>
       </Button>
 
-      <Button guid="guidUefiPackageCmdSet" id="cmdidInsertGuid" priority="0x0200" type="Button">
+      <Button guid="guidUefiPackageCmdSet" id="cmdidInsertGuid" priority="0x0300" type="Button">
         <Parent guid="guidUefiPackageCmdSet" id="UefiHelpersGroup" />
         <Icon guid="ImageCatalogGuid" id="Paste" />
         <CommandFlag>IconIsMoniker</CommandFlag>
@@ -124,6 +209,17 @@
           <ButtonText>UEFI Development Settings...</ButtonText>
         </Strings>
       </Button>
+
+      <Button guid="guidUefiPackageCmdSet" id="cmdidSetActiveDsc" priority="0x0100" type="Button">
+        <Parent guid="guidUefiPackageCmdSet" id="UefiItemNodeGroup" />
+        <Icon guid="ImageCatalogGuid" id="ChooseTarget" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>DynamicVisibility</CommandFlag>
+        <CommandFlag>DefaultInvisible</CommandFlag>
+        <Strings>
+          <ButtonText>Set as Active UEFI Platform (DSC)</ButtonText>
+        </Strings>
+      </Button>
     </Buttons>
   </Commands>
 
@@ -132,13 +228,51 @@
     <CommandPlacement guid="guidUefiPackageCmdSet" id="cmdidToolWindow" priority="0x0100">
       <Parent guid="guidSHLMainMenu" id="IDG_VS_TOOLS_EXT_CUST" />
     </CommandPlacement>
-    
+
+    <!-- Toolbar placements -->
+    <CommandPlacement guid="guidUefiPackageCmdSet" id="cmdidBuild" priority="0x0100">
+      <Parent guid="guidUefiPackageCmdSet" id="UefiToolbarBuildGroup" />
+    </CommandPlacement>
+    <CommandPlacement guid="guidUefiPackageCmdSet" id="cmdidBuildModule" priority="0x0200">
+      <Parent guid="guidUefiPackageCmdSet" id="UefiToolbarBuildGroup" />
+    </CommandPlacement>
+    <CommandPlacement guid="guidUefiPackageCmdSet" id="cmdidCancelBuild" priority="0x0300">
+      <Parent guid="guidUefiPackageCmdSet" id="UefiToolbarBuildGroup" />
+    </CommandPlacement>
+    <CommandPlacement guid="guidUefiPackageCmdSet" id="cmdidRunQemu" priority="0x0100">
+      <Parent guid="guidUefiPackageCmdSet" id="UefiToolbarQemuGroup" />
+    </CommandPlacement>
+    <CommandPlacement guid="guidUefiPackageCmdSet" id="cmdidStopQemu" priority="0x0200">
+      <Parent guid="guidUefiPackageCmdSet" id="UefiToolbarQemuGroup" />
+    </CommandPlacement>
+    <CommandPlacement guid="guidUefiPackageCmdSet" id="cmdidToolWindow" priority="0x0100">
+      <Parent guid="guidUefiPackageCmdSet" id="UefiToolbarToolsGroup" />
+    </CommandPlacement>
+    <CommandPlacement guid="guidUefiPackageCmdSet" id="cmdidOpenPrompt" priority="0x0200">
+      <Parent guid="guidUefiPackageCmdSet" id="UefiToolbarToolsGroup" />
+    </CommandPlacement>
+
+    <!-- Editor context menu placements -->
+    <CommandPlacement guid="guidUefiPackageCmdSet" id="cmdidOpenReferencedFile" priority="0x0100">
+      <Parent guid="guidUefiPackageCmdSet" id="UefiCodeWinMenuGroup" />
+    </CommandPlacement>
+    <CommandPlacement guid="guidUefiPackageCmdSet" id="cmdidInsertGuid" priority="0x0200">
+      <Parent guid="guidUefiPackageCmdSet" id="UefiCodeWinMenuGroup" />
+    </CommandPlacement>
+    <CommandPlacement guid="guidUefiPackageCmdSet" id="cmdidBuildModule" priority="0x0300">
+      <Parent guid="guidUefiPackageCmdSet" id="UefiCodeWinMenuGroup" />
+    </CommandPlacement>
+    <CommandPlacement guid="guidUefiPackageCmdSet" id="cmdidRunQemu" priority="0x0400">
+      <Parent guid="guidUefiPackageCmdSet" id="UefiCodeWinMenuGroup" />
+    </CommandPlacement>
   </CommandPlacements>
 
   <KeyBindings>
     <KeyBinding guid="guidUefiPackageCmdSet" id="cmdidBuild" editor="guidVSStd97" key1="B" mod1="Control Alt" />
+    <KeyBinding guid="guidUefiPackageCmdSet" id="cmdidBuildModule" editor="guidVSStd97" key1="M" mod1="Control Alt" />
     <KeyBinding guid="guidUefiPackageCmdSet" id="cmdidRunQemu" editor="guidVSStd97" key1="Q" mod1="Control Alt" />
     <KeyBinding guid="guidUefiPackageCmdSet" id="cmdidGuidGenerator" editor="guidVSStd97" key1="G" mod1="Control Alt" />
+    <KeyBinding guid="guidUefiPackageCmdSet" id="cmdidOpenReferencedFile" editor="guidVSStd97" key1="O" mod1="Control Alt" />
   </KeyBindings>
 
   <Symbols>
@@ -152,6 +286,16 @@
       <IDSymbol name="UefiHelpersGroup" value="0x1033" />
       <IDSymbol name="UefiConfigGroup" value="0x1034" />
 
+      <IDSymbol name="UefiToolbar" value="0x1040" />
+      <IDSymbol name="UefiToolbarBuildGroup" value="0x1041" />
+      <IDSymbol name="UefiToolbarQemuGroup" value="0x1042" />
+      <IDSymbol name="UefiToolbarToolsGroup" value="0x1043" />
+
+      <IDSymbol name="UefiCodeWinGroup" value="0x1050" />
+      <IDSymbol name="UefiCodeWinSubMenu" value="0x1051" />
+      <IDSymbol name="UefiCodeWinMenuGroup" value="0x1052" />
+      <IDSymbol name="UefiItemNodeGroup" value="0x1060" />
+
       <IDSymbol name="cmdidBuild" value="0x0100" />
       <IDSymbol name="cmdidRebuild" value="0x0101" />
       <IDSymbol name="cmdidClean" value="0x0102" />
@@ -161,6 +305,12 @@
       <IDSymbol name="cmdidOpenPrompt" value="0x0106" />
       <IDSymbol name="cmdidToolWindow" value="0x0107" />
       <IDSymbol name="cmdidOptions" value="0x0108" />
+      <IDSymbol name="cmdidBuildModule" value="0x0109" />
+      <IDSymbol name="cmdidCancelBuild" value="0x010A" />
+      <IDSymbol name="cmdidRunQemuGdb" value="0x010B" />
+      <IDSymbol name="cmdidStopQemu" value="0x010C" />
+      <IDSymbol name="cmdidOpenReferencedFile" value="0x010D" />
+      <IDSymbol name="cmdidSetActiveDsc" value="0x010E" />
     </GuidSymbol>
   </Symbols>
 </CommandTable>

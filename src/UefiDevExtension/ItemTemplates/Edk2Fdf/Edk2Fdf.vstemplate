@@ -1,0 +1,14 @@
+<VSTemplate Version="3.0.0" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005" Type="Item">
+  <TemplateData>
+    <DefaultName>Flash.fdf</DefaultName>
+    <Name>EDK II Flash Description (.fdf)</Name>
+    <Description>Creates a standard EDK II Flash Description (.fdf) layout file.</Description>
+    <ProjectType>VC</ProjectType>
+    <SortOrder>40</SortOrder>
+    <Icon>__TemplateIcon.ico</Icon>
+    <TemplateID>Uefi.Item.Fdf</TemplateID>
+  </TemplateData>
+  <TemplateContent>
+    <ProjectItem ReplaceParameters="true" TargetFileName="$fileinputname$.fdf">Flash.fdf</ProjectItem>
+  </TemplateContent>
+</VSTemplate>

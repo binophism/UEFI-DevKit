@@ -1,0 +1,16 @@
+/** @file
+  HII Unicode string definitions for $safeitemname$.
+
+  SPDX-License-Identifier: BSD-2-Clause-Patent
+**/
+
+/=#
+
+#langdef   en-US "English"
+
+#string STR_FORMSET_TITLE      #language en-US "$safeitemname$ Configuration"
+#string STR_FORMSET_HELP       #language en-US "Configure $safeitemname$ options."
+#string STR_MAIN_FORM_TITLE    #language en-US "Main Settings"
+#string STR_SUBTITLE_TEXT      #language en-US "General Options"
+#string STR_ENABLE_PROMPT      #language en-US "Enable Feature"
+#string STR_ENABLE_HELP        #language en-US "Enables or disables the feature."

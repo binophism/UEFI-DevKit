@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CodeSnippets xmlns="http://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+  <CodeSnippet Format="1.0.0">
+    <Header>
+      <Title>UEFI LocateProtocol</Title>
+      <Author>MohammadMahdi Anbaraki</Author>
+      <Description>Locate a UEFI protocol via gBS->LocateProtocol with error checking</Description>
+      <Shortcut>uefiprotocol</Shortcut>
+    </Header>
+    <Snippet>
+      <Declarations>
+        <Literal>
+          <ID>ProtocolType</ID>
+          <ToolTip>Protocol typedef</ToolTip>
+          <Default>EFI_GRAPHICS_OUTPUT_PROTOCOL</Default>
+        </Literal>
+        <Literal>
+          <ID>ProtocolVar</ID>
+          <ToolTip>Pointer variable name</ToolTip>
+          <Default>Protocol</Default>
+        </Literal>
+        <Literal>
+          <ID>ProtocolGuid</ID>
+          <ToolTip>Protocol GUID symbol</ToolTip>
+          <Default>gEfiGraphicsOutputProtocolGuid</Default>
+        </Literal>
+      </Declarations>
+      <Code Language="cpp">
+        <![CDATA[$ProtocolType$  *$ProtocolVar$ = NULL;
+EFI_STATUS  Status;
+
+Status = gBS->LocateProtocol (
+                &$ProtocolGuid$,
+                NULL,
+                (VOID **)&$ProtocolVar$
+                );
+if (EFI_ERROR (Status)) {
+  DEBUG ((DEBUG_ERROR, "Failed to locate $ProtocolGuid$: %r\n", Status));
+  return Status;
+}$end$]]>
+      </Code>
+    </Snippet>
+  </CodeSnippet>
+</CodeSnippets>

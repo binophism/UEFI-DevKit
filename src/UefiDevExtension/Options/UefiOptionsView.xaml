@@ -6,7 +6,7 @@
              xmlns:vsui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
              xmlns:vsshell="clr-namespace:Microsoft.VisualStudio.Shell;assembly=Microsoft.VisualStudio.Shell.15.0"
              mc:Ignorable="d"
-             d:DesignHeight="900" d:DesignWidth="640"
+             d:DesignHeight="980" d:DesignWidth="640"
              Background="{DynamicResource {x:Static vsui:EnvironmentColors.ToolWindowBackgroundBrushKey}}"
              Foreground="{DynamicResource {x:Static vsui:EnvironmentColors.ToolWindowTextBrushKey}}"
              FontFamily="Segoe UI" FontSize="12"
@@ -111,11 +111,11 @@
                     </StackPanel>
 
                     <DockPanel Margin="0,12,0,0">
-                        <TextBlock DockPanel.Dock="Right" Text="empty = Conf/target.txt default" Style="{StaticResource Uefi.Caption}" Opacity="0.55"/>
+                        <TextBlock DockPanel.Dock="Right" Text="empty = auto-detect VS toolchain" Style="{StaticResource Uefi.Caption}" Opacity="0.55"/>
                         <TextBlock Text="Toolchain tag" Style="{StaticResource Uefi.Caption}"/>
                     </DockPanel>
                     <TextBox x:Name="ToolchainTextBox" Style="{StaticResource Uefi.MonoTextBox}" AutomationProperties.Name="Toolchain tag"
-                             ToolTip="Tool chain tag from Conf/tools_def.txt, for example VS2022"/>
+                             ToolTip="Tool chain tag from Conf/tools_def.txt, for example VS2026 or VS2022"/>
 
                     <TextBlock Text="Active platform (DSC)" Style="{StaticResource Uefi.Caption}" Margin="0,12,0,4"/>
                     <Grid>
@@ -142,20 +142,20 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBox x:Name="QemuPathTextBox" Style="{StaticResource Uefi.MonoTextBox}" AutomationProperties.Name="QEMU executable"
-                                 ToolTip="Full path to qemu-system-x86_64.exe, or just its name to look it up on PATH"/>
+                                 ToolTip="Full path to qemu-system-x86_64.exe (or architecture equivalent), or just its name to look it up on PATH"/>
                         <Button Grid.Column="1" Style="{StaticResource Uefi.Button}" Width="32" Padding="0" Margin="6,0,0,0"
                                 FontFamily="{StaticResource Uefi.IconFont}" Content="&#xE8E5;" Click="BrowseQemu_Click"
                                 ToolTip="Browse for the QEMU executable" AutomationProperties.Name="Browse for the QEMU executable"/>
                     </Grid>
 
-                    <TextBlock Text="OVMF firmware" Style="{StaticResource Uefi.Caption}" Margin="0,12,0,4"/>
+                    <TextBlock Text="OVMF / UEFI firmware" Style="{StaticResource Uefi.Caption}" Margin="0,12,0,4"/>
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBox x:Name="OvmfPathTextBox" Style="{StaticResource Uefi.MonoTextBox}" AutomationProperties.Name="OVMF firmware file"
-                                 ToolTip="Path to OVMF.fd. Leave empty to pick it up from the workspace Build folder."/>
+                                 ToolTip="Path to OVMF.fd, OVMF_CODE.fd, QEMU_EFI.fd, etc. Leave empty to pick it up from the workspace Build folder."/>
                         <Button Grid.Column="1" Style="{StaticResource Uefi.Button}" Width="32" Padding="0" Margin="6,0,0,0"
                                 FontFamily="{StaticResource Uefi.IconFont}" Content="&#xE8E5;" Click="BrowseOvmf_Click"
                                 ToolTip="Browse for an OVMF firmware image" AutomationProperties.Name="Browse for an OVMF firmware image"/>
@@ -163,6 +163,8 @@
 
                     <Grid Margin="0,12,0,0">
                         <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="120"/>
+                            <ColumnDefinition Width="10"/>
                             <ColumnDefinition Width="130"/>
                             <ColumnDefinition Width="10"/>
                             <ColumnDefinition Width="*"/>
@@ -173,8 +175,16 @@
                                      ToolTip="Memory for the virtual machine, for example 512M or 2G"/>
                         </StackPanel>
                         <StackPanel Grid.Column="2">
+                            <TextBlock Text="Boot mode" Style="{StaticResource Uefi.Caption}"/>
+                            <ComboBox x:Name="BootModeComboBox" Style="{StaticResource Uefi.ComboBox}" AutomationProperties.Name="Boot mode"
+                                      ToolTip="Auto runs the built EFI application or loads the driver; ShellOnly starts in the UEFI Shell">
+                                <ComboBoxItem Content="Auto"/>
+                                <ComboBoxItem Content="ShellOnly"/>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Grid.Column="4">
                             <DockPanel>
-                                <TextBlock DockPanel.Dock="Right" Text="shows up as fs0:" Style="{StaticResource Uefi.Caption}" Opacity="0.55"/>
+                                <TextBlock DockPanel.Dock="Right" Text="fs0:" Style="{StaticResource Uefi.Caption}" Opacity="0.55"/>
                                 <TextBlock Text="Shared folder (virtual FAT)" Style="{StaticResource Uefi.Caption}"/>
                             </DockPanel>
                             <Grid>
@@ -193,9 +203,14 @@
 
                     <TextBlock Text="Additional QEMU arguments" Style="{StaticResource Uefi.Caption}" Margin="0,12,0,4"/>
                     <TextBox x:Name="ExtraArgsTextBox" Style="{StaticResource Uefi.MonoTextBox}" AutomationProperties.Name="Additional QEMU arguments"
-                             ToolTip="Appended to the QEMU command line, for example -serial stdio -net none"/>
+                             ToolTip="Appended to the QEMU command line, for example -net none"/>
 
-                    <DockPanel Margin="0,14,0,0">
+                    <CheckBox x:Name="CaptureSerialCheckBox" Style="{StaticResource Uefi.CheckBox}" Margin="0,12,0,8"
+                              Content="Capture QEMU serial console output in the 'UEFI QEMU Serial' Output pane"/>
+                    <CheckBox x:Name="UseOvmfVarsCheckBox" Style="{StaticResource Uefi.CheckBox}" Margin="0,0,0,4"
+                              Content="Attach a writable OVMF_VARS NVRAM copy when using split OVMF_CODE firmware"/>
+
+                    <DockPanel Margin="0,10,0,0">
                         <Button x:Name="AutoDetectButton" DockPanel.Dock="Left" Style="{StaticResource Uefi.Button}"
                                 Tag="&#xE721;" Content="Auto-detect QEMU and OVMF" Click="AutoDetect_Click"/>
                         <StackPanel x:Name="AutoDetectStatus" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center"
@@ -209,12 +224,14 @@
             </HeaderedContentControl>
 
             <!-- ============================================================ Output -->
-            <HeaderedContentControl Style="{StaticResource Uefi.Card}" Header="Output window" Tag="&#xE8A5;">
+            <HeaderedContentControl Style="{StaticResource Uefi.Card}" Header="Output &amp; diagnostics" Tag="&#xE8A5;">
                 <StackPanel>
                     <CheckBox x:Name="ClearOutputCheckBox" Style="{StaticResource Uefi.CheckBox}"
                               Content="Clear the UEFI Development pane before each build"/>
-                    <CheckBox x:Name="TimestampCheckBox" Style="{StaticResource Uefi.CheckBox}" Margin="0"
+                    <CheckBox x:Name="TimestampCheckBox" Style="{StaticResource Uefi.CheckBox}"
                               Content="Start each output line with a timestamp"/>
+                    <CheckBox x:Name="ErrorListCheckBox" Style="{StaticResource Uefi.CheckBox}" Margin="0"
+                              Content="Populate the Visual Studio Error List with compiler, EDK II, NASM, and IASL diagnostics"/>
                 </StackPanel>
             </HeaderedContentControl>
 

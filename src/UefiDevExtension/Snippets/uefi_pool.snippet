@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CodeSnippets xmlns="http://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+  <CodeSnippet Format="1.0.0">
+    <Header>
+      <Title>UEFI AllocateZeroPool / FreePool</Title>
+      <Author>MohammadMahdi Anbaraki</Author>
+      <Description>Safe UEFI pool allocation and cleanup using MemoryAllocationLib</Description>
+      <Shortcut>uefipool</Shortcut>
+    </Header>
+    <Snippet>
+      <Declarations>
+        <Literal>
+          <ID>StructType</ID>
+          <ToolTip>Allocated struct or buffer type</ToolTip>
+          <Default>MY_CONTEXT</Default>
+        </Literal>
+        <Literal>
+          <ID>VarName</ID>
+          <ToolTip>Pointer variable name</ToolTip>
+          <Default>Buffer</Default>
+        </Literal>
+      </Declarations>
+      <Code Language="cpp">
+        <![CDATA[$StructType$  *$VarName$;
+
+$VarName$ = AllocateZeroPool (sizeof ($StructType$));
+if ($VarName$ == NULL) {
+  return EFI_OUT_OF_RESOURCES;
+}
+
+$end$
+
+FreePool ($VarName$);]]>
+      </Code>
+    </Snippet>
+  </CodeSnippet>
+</CodeSnippets>

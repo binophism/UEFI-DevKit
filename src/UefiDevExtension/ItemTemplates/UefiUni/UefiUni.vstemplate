@@ -1,0 +1,14 @@
+<VSTemplate Version="3.0.0" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005" Type="Item">
+  <TemplateData>
+    <DefaultName>Strings.uni</DefaultName>
+    <Name>UEFI HII Strings (.uni)</Name>
+    <Description>Creates a standard EDK II Unicode string definition (.uni) file.</Description>
+    <ProjectType>VC</ProjectType>
+    <SortOrder>60</SortOrder>
+    <Icon>__TemplateIcon.ico</Icon>
+    <TemplateID>Uefi.Item.Uni</TemplateID>
+  </TemplateData>
+  <TemplateContent>
+    <ProjectItem ReplaceParameters="true" TargetFileName="$fileinputname$.uni">Strings.uni</ProjectItem>
+  </TemplateContent>
+</VSTemplate>

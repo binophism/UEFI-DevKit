@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CodeSnippets xmlns="http://schemas.microsoft.com/VisualStudio/2005/CodeSnippet">
+  <CodeSnippet Format="1.0.0">
+    <Header>
+      <Title>UEFI Timer Event</Title>
+      <Author>MohammadMahdi Anbaraki</Author>
+      <Description>Create a periodic or one-shot UEFI timer event</Description>
+      <Shortcut>uefievent</Shortcut>
+    </Header>
+    <Snippet>
+      <Declarations>
+        <Literal>
+          <ID>EventVar</ID>
+          <ToolTip>Event handle variable</ToolTip>
+          <Default>TimerEvent</Default>
+        </Literal>
+        <Literal>
+          <ID>Callback</ID>
+          <ToolTip>Notification callback function</ToolTip>
+          <Default>OnTimerTick</Default>
+        </Literal>
+        <Literal>
+          <ID>PeriodMs</ID>
+          <ToolTip>Timer period in milliseconds</ToolTip>
+          <Default>1000</Default>
+        </Literal>
+      </Declarations>
+      <Code Language="cpp">
+        <![CDATA[EFI_EVENT   $EventVar$ = NULL;
+EFI_STATUS  Status;
+
+Status = gBS->CreateEvent (
+                EVT_TIMER | EVT_NOTIFY_SIGNAL,
+                TPL_CALLBACK,
+                $Callback$,
+                NULL,
+                &$EventVar$
+                );
+if (!EFI_ERROR (Status)) {
+  Status = gBS->SetTimer (
+                  $EventVar$,
+                  TimerPeriodic,
+                  EFI_TIMER_PERIOD_MILLISECONDS ($PeriodMs$)
+                  );
+}$end$]]>
+      </Code>
+    </Snippet>
+  </CodeSnippet>
+</CodeSnippets>

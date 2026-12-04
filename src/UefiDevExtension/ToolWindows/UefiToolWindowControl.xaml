@@ -6,7 +6,7 @@
              xmlns:vsui="clr-namespace:Microsoft.VisualStudio.PlatformUI;assembly=Microsoft.VisualStudio.Shell.15.0"
              xmlns:vsshell="clr-namespace:Microsoft.VisualStudio.Shell;assembly=Microsoft.VisualStudio.Shell.15.0"
              mc:Ignorable="d"
-             d:DesignHeight="900" d:DesignWidth="420"
+             d:DesignHeight="940" d:DesignWidth="440"
              Background="{DynamicResource {x:Static vsui:EnvironmentColors.ToolWindowBackgroundBrushKey}}"
              Foreground="{DynamicResource {x:Static vsui:EnvironmentColors.ToolWindowTextBrushKey}}"
              FontFamily="Segoe UI" FontSize="12"
@@ -22,14 +22,15 @@
 
     <ScrollViewer Style="{DynamicResource {x:Static vsshell:VsResourceKeys.ScrollViewerStyleKey}}"
                   VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-        <Grid Margin="16,14,16,4" MaxWidth="1180">
+        <Grid Margin="16,14,16,8" MaxWidth="1180">
             <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
             <!-- ============================================================ Header -->
-            <DockPanel Grid.Row="0" Margin="0,0,0,14">
+            <DockPanel Grid.Row="0" Margin="0,0,0,12">
                 <Button DockPanel.Dock="Right" Style="{StaticResource Uefi.IconButton}" Content="&#xE713;"
                         VerticalAlignment="Center" Click="OpenSettings_Click"
                         ToolTip="UEFI Development settings" AutomationProperties.Name="UEFI Development settings"/>
@@ -43,9 +44,18 @@
                 </StackPanel>
             </DockPanel>
 
-            <!-- ============================================================ Cards
-                 One column when narrow; two columns once the window is wide enough (see UpdateLayoutMode). -->
-            <Grid x:Name="CardsGrid" Grid.Row="1">
+            <!-- ============================================================ Navigation Tabs -->
+            <WrapPanel Grid.Row="1" Margin="0,0,0,12" Orientation="Horizontal">
+                <RadioButton x:Name="BuildTabRadio" GroupName="UefiNavTabs" Style="{StaticResource Uefi.NavTab}"
+                             Tag="&#xE90F;" Content="Build &amp; Run" IsChecked="True" Checked="NavTab_Checked"/>
+                <RadioButton x:Name="ExplorerTabRadio" GroupName="UefiNavTabs" Style="{StaticResource Uefi.NavTab}"
+                             Tag="&#xE8B7;" Content="EDK II Explorer" Checked="NavTab_Checked"/>
+                <RadioButton x:Name="GuidTabRadio" GroupName="UefiNavTabs" Style="{StaticResource Uefi.NavTab}"
+                             Tag="&#xE943;" Content="GUID Lab" Margin="0" Checked="NavTab_Checked"/>
+            </WrapPanel>
+
+            <!-- ============================================================ Tab 1: Build & Run -->
+            <Grid x:Name="BuildTabPanel" Grid.Row="2">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition x:Name="GutterColumn" Width="0"/>
@@ -57,7 +67,6 @@
                 </Grid.RowDefinitions>
 
                 <StackPanel Grid.Row="0" Grid.Column="0">
-
                     <!-- Workspace -->
                     <HeaderedContentControl Style="{StaticResource Uefi.Card}" Header="Workspace" Tag="&#xED25;">
                         <StackPanel>
@@ -84,7 +93,7 @@
                                 </Grid.ColumnDefinitions>
                                 <Button x:Name="SetWorkspaceButton" Grid.Column="0" Style="{StaticResource Uefi.PrimaryButton}"
                                         Content="Apply &amp; fix headers" Click="SetWorkspace_Click"
-                                        ToolTip="Set WORKSPACE for this session and your user account, and add the EDK II include paths to the projects in the open solution"/>
+                                        ToolTip="Set WORKSPACE for this session and your user account, and add EDK II include paths &amp; defines to the open solution"/>
                                 <Button x:Name="AutoDetectButton" Grid.Column="2" Style="{StaticResource Uefi.Button}"
                                         Tag="&#xE721;" Content="Auto-detect" Click="AutoDetect_Click"
                                         ToolTip="Look for an EDK II checkout in the usual locations (D:\edk2, C:\edk2, …)"/>
@@ -100,8 +109,8 @@
                         </StackPanel>
                     </HeaderedContentControl>
 
-                    <!-- Build -->
-                    <HeaderedContentControl Style="{StaticResource Uefi.Card}" Header="Build" Tag="&#xE90F;">
+                    <!-- Build & Emulation -->
+                    <HeaderedContentControl Style="{StaticResource Uefi.Card}" Header="Build &amp; emulation" Tag="&#xE90F;">
                         <StackPanel>
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -134,14 +143,14 @@
                             </Grid>
 
                             <DockPanel Margin="0,10,0,0">
-                                <TextBlock DockPanel.Dock="Right" Text="empty = target.txt default" Style="{StaticResource Uefi.Caption}"
+                                <TextBlock DockPanel.Dock="Right" Text="empty = auto-detect" Style="{StaticResource Uefi.Caption}"
                                            Opacity="0.55"/>
                                 <TextBlock Text="Toolchain tag" Style="{StaticResource Uefi.Caption}"/>
                             </DockPanel>
                             <TextBox x:Name="ToolchainTextBox" Style="{StaticResource Uefi.MonoTextBox}"
-                                     Text="VS2022" TextChanged="ToolchainTextBox_TextChanged"
+                                     Text="" TextChanged="ToolchainTextBox_TextChanged"
                                      AutomationProperties.Name="Toolchain tag"
-                                     ToolTip="Tool chain tag from Conf/tools_def.txt, for example VS2022. Leave empty to use the Conf/target.txt default."/>
+                                     ToolTip="Tool chain tag from Conf/tools_def.txt (e.g. VS2026, VS2022). Leave empty to auto-detect."/>
 
                             <TextBlock Text="Active platform (DSC)" Style="{StaticResource Uefi.Caption}" Margin="0,10,0,4"/>
                             <Grid>
@@ -161,33 +170,66 @@
                             <Grid Margin="0,14,0,0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="6"/>
                                     <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="6"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="6"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <Button x:Name="BuildButton" Grid.Column="0" Style="{StaticResource Uefi.PrimaryButton}"
-                                        Tag="&#xE90F;" Content="Build" Click="Build_Click"
+                                        Tag="&#xE90F;" Content="Build" Click="Build_Click" Padding="6,0"
                                         ToolTip="Build the active platform (Ctrl+Alt+B)"/>
-                                <Button x:Name="RebuildButton" Grid.Column="2" Style="{StaticResource Uefi.Button}"
-                                        Tag="&#xE72C;" Content="Rebuild" Click="Rebuild_Click"
+                                <Button x:Name="BuildModuleButton" Grid.Column="2" Style="{StaticResource Uefi.Button}"
+                                        Content="Module" Click="BuildModule_Click" Padding="6,0"
+                                        ToolTip="Build only the active .inf module (Ctrl+Alt+M)"/>
+                                <Button x:Name="RebuildButton" Grid.Column="4" Style="{StaticResource Uefi.Button}"
+                                        Content="Rebuild" Click="Rebuild_Click" Padding="6,0"
                                         ToolTip="Clean, then build the active platform"/>
-                                <Button x:Name="CleanButton" Grid.Column="4" Style="{StaticResource Uefi.Button}"
-                                        Tag="&#xEA99;" Content="Clean" Click="Clean_Click"
+                                <Button x:Name="CleanButton" Grid.Column="6" Style="{StaticResource Uefi.Button}"
+                                        Content="Clean" Click="Clean_Click" Padding="6,0"
                                         ToolTip="Remove the build output of the active platform"/>
                             </Grid>
 
-                            <Button x:Name="QemuButton" Style="{StaticResource Uefi.RunButton}" Margin="0,8,0,0" MinHeight="30"
-                                    Tag="&#xE768;" Content="Run in QEMU (OVMF)" Click="Qemu_Click"
-                                    ToolTip="Boot the built firmware in QEMU (Ctrl+Alt+Q)"/>
+                            <Grid Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="6"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="6"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="QemuButton" Grid.Column="0" Style="{StaticResource Uefi.RunButton}" MinHeight="30"
+                                        Tag="&#xE768;" Content="Run in QEMU" Click="Qemu_Click"
+                                        ToolTip="Boot the built firmware in QEMU (Ctrl+Alt+Q)"/>
+                                <Button x:Name="QemuGdbButton" Grid.Column="2" Style="{StaticResource Uefi.Button}" MinHeight="30"
+                                        Content="GDB" Click="QemuGdb_Click" Padding="10,0"
+                                        ToolTip="Start QEMU paused with GDB server on tcp::1234 (-s -S)"/>
+                                <Button x:Name="StopQemuButton" Grid.Column="4" Style="{StaticResource Uefi.Button}" MinHeight="30"
+                                        Content="Stop" Click="StopQemu_Click" Padding="10,0" IsEnabled="False"
+                                        ToolTip="Terminate the running QEMU process"/>
+                            </Grid>
+
+                            <Grid Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Ellipse x:Name="BuildStateDot" Grid.Column="0" Style="{StaticResource Uefi.StatusDot}" Margin="1,0,8,0"/>
+                                <TextBlock x:Name="BuildStateText" Grid.Column="1" Text="Ready" VerticalAlignment="Center" Opacity="0.78"
+                                           FontSize="11.5" TextTrimming="CharacterEllipsis"/>
+                                <Button x:Name="CancelBuildButton" Grid.Column="2" Style="{StaticResource Uefi.CompactButton}"
+                                        Content="Cancel build" Click="CancelBuild_Click" IsEnabled="False" Margin="8,0,0,0"
+                                        ToolTip="Abort the running EDK II build process"/>
+                            </Grid>
                         </StackPanel>
                     </HeaderedContentControl>
                 </StackPanel>
 
                 <StackPanel x:Name="SecondaryStack" Grid.Row="1" Grid.Column="0">
-
                     <!-- Environment -->
-                    <HeaderedContentControl Style="{StaticResource Uefi.Card}" Header="Environment" Tag="&#xE9D9;">
+                    <HeaderedContentControl Style="{StaticResource Uefi.Card}" Header="Environment diagnostics" Tag="&#xE9D9;">
                         <StackPanel>
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -196,101 +238,238 @@
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <Grid.RowDefinitions>
-                                    <RowDefinition Height="26"/>
-                                    <RowDefinition Height="26"/>
-                                    <RowDefinition Height="26"/>
+                                    <RowDefinition Height="24"/>
+                                    <RowDefinition Height="24"/>
+                                    <RowDefinition Height="24"/>
+                                    <RowDefinition Height="24"/>
+                                    <RowDefinition Height="24"/>
+                                    <RowDefinition Height="24"/>
+                                    <RowDefinition Height="24"/>
                                 </Grid.RowDefinitions>
 
                                 <Ellipse x:Name="WorkspaceStatusDot" Grid.Row="0" Style="{StaticResource Uefi.StatusDot}" Margin="1,0,10,0"/>
                                 <TextBlock Grid.Row="0" Grid.Column="1" Text="Workspace" VerticalAlignment="Center" Margin="0,0,14,0"/>
                                 <TextBlock x:Name="WorkspaceStatusText" Grid.Row="0" Grid.Column="2" Text="Checking…"
-                                           VerticalAlignment="Center" Opacity="0.72" TextTrimming="CharacterEllipsis"
-                                           ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                           VerticalAlignment="Center" Opacity="0.75" TextTrimming="CharacterEllipsis"/>
 
-                                <Ellipse x:Name="QemuStatusDot" Grid.Row="1" Style="{StaticResource Uefi.StatusDot}" Margin="1,0,10,0"/>
-                                <TextBlock Grid.Row="1" Grid.Column="1" Text="QEMU" VerticalAlignment="Center" Margin="0,0,14,0"/>
-                                <TextBlock x:Name="QemuStatusText" Grid.Row="1" Grid.Column="2" Text="Checking…"
-                                           VerticalAlignment="Center" Opacity="0.72" TextTrimming="CharacterEllipsis"
-                                           ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                <Ellipse x:Name="ToolchainStatusDot" Grid.Row="1" Style="{StaticResource Uefi.StatusDot}" Margin="1,0,10,0"/>
+                                <TextBlock Grid.Row="1" Grid.Column="1" Text="Toolchain" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                <TextBlock x:Name="ToolchainStatusText" Grid.Row="1" Grid.Column="2" Text="Checking…"
+                                           VerticalAlignment="Center" Opacity="0.75" TextTrimming="CharacterEllipsis"/>
 
-                                <Ellipse x:Name="OvmfStatusDot" Grid.Row="2" Style="{StaticResource Uefi.StatusDot}" Margin="1,0,10,0"/>
-                                <TextBlock Grid.Row="2" Grid.Column="1" Text="OVMF firmware" VerticalAlignment="Center" Margin="0,0,14,0"/>
-                                <TextBlock x:Name="OvmfStatusText" Grid.Row="2" Grid.Column="2" Text="Checking…"
-                                           VerticalAlignment="Center" Opacity="0.72" TextTrimming="CharacterEllipsis"
-                                           ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                <Ellipse x:Name="NasmStatusDot" Grid.Row="2" Style="{StaticResource Uefi.StatusDot}" Margin="1,0,10,0"/>
+                                <TextBlock Grid.Row="2" Grid.Column="1" Text="NASM" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                <TextBlock x:Name="NasmStatusText" Grid.Row="2" Grid.Column="2" Text="Checking…"
+                                           VerticalAlignment="Center" Opacity="0.75" TextTrimming="CharacterEllipsis"/>
+
+                                <Ellipse x:Name="IaslStatusDot" Grid.Row="3" Style="{StaticResource Uefi.StatusDot}" Margin="1,0,10,0"/>
+                                <TextBlock Grid.Row="3" Grid.Column="1" Text="IASL" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                <TextBlock x:Name="IaslStatusText" Grid.Row="3" Grid.Column="2" Text="Checking…"
+                                           VerticalAlignment="Center" Opacity="0.75" TextTrimming="CharacterEllipsis"/>
+
+                                <Ellipse x:Name="PythonStatusDot" Grid.Row="4" Style="{StaticResource Uefi.StatusDot}" Margin="1,0,10,0"/>
+                                <TextBlock Grid.Row="4" Grid.Column="1" Text="Python 3" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                <TextBlock x:Name="PythonStatusText" Grid.Row="4" Grid.Column="2" Text="Checking…"
+                                           VerticalAlignment="Center" Opacity="0.75" TextTrimming="CharacterEllipsis"/>
+
+                                <Ellipse x:Name="QemuStatusDot" Grid.Row="5" Style="{StaticResource Uefi.StatusDot}" Margin="1,0,10,0"/>
+                                <TextBlock Grid.Row="5" Grid.Column="1" Text="QEMU" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                <TextBlock x:Name="QemuStatusText" Grid.Row="5" Grid.Column="2" Text="Checking…"
+                                           VerticalAlignment="Center" Opacity="0.75" TextTrimming="CharacterEllipsis"/>
+
+                                <Ellipse x:Name="OvmfStatusDot" Grid.Row="6" Style="{StaticResource Uefi.StatusDot}" Margin="1,0,10,0"/>
+                                <TextBlock Grid.Row="6" Grid.Column="1" Text="Firmware" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                <TextBlock x:Name="OvmfStatusText" Grid.Row="6" Grid.Column="2" Text="Checking…"
+                                           VerticalAlignment="Center" Opacity="0.75" TextTrimming="CharacterEllipsis"/>
                             </Grid>
 
                             <Grid Margin="0,12,0,0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="6"/>
                                     <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <Button Grid.Column="0" Style="{StaticResource Uefi.Button}" Tag="&#xE756;" Content="Developer shell"
-                                        Click="OpenShell_Click"
-                                        ToolTip="Open a command prompt in the workspace with edksetup.bat already applied"/>
-                                <Button Grid.Column="2" Style="{StaticResource Uefi.Button}" Tag="&#xE72C;" Content="Check again"
-                                        Click="Refresh_Click"
-                                        ToolTip="Look for the workspace, QEMU and OVMF again"/>
-                            </Grid>
-                        </StackPanel>
-                    </HeaderedContentControl>
-
-                    <!-- GUID generator -->
-                    <HeaderedContentControl Style="{StaticResource Uefi.Card}" Header="EFI GUID generator" Tag="&#xE943;">
-                        <StackPanel>
-                            <TextBlock Text="Name" Style="{StaticResource Uefi.Caption}"/>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="6"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBox x:Name="GuidNameTextBox" Style="{StaticResource Uefi.TextBox}"
-                                         Text="MyCustomProtocol" TextChanged="GuidNameTextBox_TextChanged"
-                                         AutomationProperties.Name="GUID name"
-                                         ToolTip="Name used in the DEC / INF declaration"/>
-                                <Button Grid.Column="1" Style="{StaticResource Uefi.Button}" Margin="6,0,0,0"
-                                        Tag="&#xE895;" Content="New GUID" Click="GenerateGuid_Click"
-                                        ToolTip="Generate a different GUID"/>
+                                <Button Grid.Column="0" Style="{StaticResource Uefi.Button}" Tag="&#xE756;" Content="Dev shell"
+                                        Click="OpenShell_Click" Padding="8,0"
+                                        ToolTip="Open a command prompt in the workspace with edksetup.bat, NASM, and IASL configured"/>
+                                <Button Grid.Column="2" Style="{StaticResource Uefi.Button}" Tag="&#xE72C;" Content="Refresh"
+                                        Click="Refresh_Click" Padding="8,0"
+                                        ToolTip="Re-scan workspace, toolchain, NASM, IASL, Python, QEMU, and firmware"/>
+                                <Button Grid.Column="4" Style="{StaticResource Uefi.Button}" Tag="&#xE838;" Content="run_disk"
+                                        Click="OpenRunDisk_Click" Padding="8,0"
+                                        ToolTip="Open the QEMU virtual FAT shared directory (run_disk) in Explorer"/>
                             </Grid>
-
-                            <DockPanel Margin="0,12,0,4">
-                                <Button DockPanel.Dock="Right" Style="{StaticResource Uefi.IconButton}" Width="24" Height="22"
-                                        FontSize="12" Content="&#xE8C8;" Click="CopyCStruct_Click"
-                                        ToolTip="Copy C structure" AutomationProperties.Name="Copy C structure"/>
-                                <TextBlock Text="C structure (EFI_GUID)" Style="{StaticResource Uefi.Caption}"
-                                           VerticalAlignment="Center" Margin="0"/>
-                            </DockPanel>
-                            <TextBox x:Name="CStructTextBox" Style="{StaticResource Uefi.CodeBox}"
-                                     AutomationProperties.Name="C structure"/>
-
-                            <DockPanel Margin="0,10,0,4">
-                                <Button DockPanel.Dock="Right" Style="{StaticResource Uefi.IconButton}" Width="24" Height="22"
-                                        FontSize="12" Content="&#xE8C8;" Click="CopyDecFormat_Click"
-                                        ToolTip="Copy DEC / INF declaration" AutomationProperties.Name="Copy DEC / INF declaration"/>
-                                <TextBlock Text="DEC / INF declaration" Style="{StaticResource Uefi.Caption}"
-                                           VerticalAlignment="Center" Margin="0"/>
-                            </DockPanel>
-                            <TextBox x:Name="DecFormatTextBox" Style="{StaticResource Uefi.CodeBox}"
-                                     AutomationProperties.Name="DEC / INF declaration"/>
-
-                            <DockPanel Margin="0,10,0,4">
-                                <Button DockPanel.Dock="Right" Style="{StaticResource Uefi.IconButton}" Width="24" Height="22"
-                                        FontSize="12" Content="&#xE8C8;" Click="CopyRegistry_Click"
-                                        ToolTip="Copy registry format" AutomationProperties.Name="Copy registry format"/>
-                                <TextBlock Text="Registry / UUID" Style="{StaticResource Uefi.Caption}"
-                                           VerticalAlignment="Center" Margin="0"/>
-                            </DockPanel>
-                            <TextBox x:Name="RegistryTextBox" Style="{StaticResource Uefi.CodeBox}"
-                                     AutomationProperties.Name="Registry format"/>
-
-                            <Button Style="{StaticResource Uefi.Button}" Margin="0,14,0,0" Tag="&#xE77F;"
-                                    Content="Insert at caret" Click="InsertAtCaret_Click"
-                                    ToolTip="Insert the C structure at the caret in the active document (copies it to the clipboard when no document is open)"/>
                         </StackPanel>
                     </HeaderedContentControl>
                 </StackPanel>
             </Grid>
+
+            <!-- ============================================================ Tab 2: EDK II Explorer -->
+            <StackPanel x:Name="ExplorerTabPanel" Grid.Row="2" Visibility="Collapsed">
+                <HeaderedContentControl Style="{StaticResource Uefi.Card}" Header="Platform DSC &amp; modules" Tag="&#xE8B7;">
+                    <StackPanel>
+                        <TextBlock x:Name="ExplorerPlatformNameText" Text="No DSC loaded" FontWeight="SemiBold" FontSize="13"/>
+                        <TextBlock x:Name="ExplorerPlatformMetaText" Style="{StaticResource Uefi.Hint}" Margin="0,2,0,10"
+                                   Text="Select a valid workspace and active .dsc file to inspect components and includes."/>
+
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="ExplorerFilterTextBox" Grid.Column="0" Style="{StaticResource Uefi.TextBox}"
+                                     TextChanged="ExplorerFilterTextBox_TextChanged"
+                                     AutomationProperties.Name="Filter modules or includes"
+                                     ToolTip="Filter modules and !include files by name or path"/>
+                            <Button Grid.Column="2" Style="{StaticResource Uefi.Button}" Tag="&#xE8E5;" Content="Open DSC"
+                                    Click="OpenActiveDsc_Click" Padding="9,0" ToolTip="Open the active .dsc file in editor"/>
+                            <Button Grid.Column="4" Style="{StaticResource Uefi.Button}" Tag="&#xE838;" Content="Build Dir"
+                                    Click="OpenBuildOutput_Click" Padding="9,0" ToolTip="Open the platform Build output folder"/>
+                            <Button Grid.Column="6" Style="{StaticResource Uefi.IconButton}" Content="&#xE72C;"
+                                    Click="RefreshExplorer_Click" ToolTip="Reload DSC components and includes"/>
+                        </Grid>
+
+                        <TextBlock x:Name="ExplorerCountsText" Style="{StaticResource Uefi.Caption}" Margin="0,0,0,6"/>
+
+                        <ItemsControl x:Name="ExplorerComponentsList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Padding="8,6" Margin="0,0,0,4" CornerRadius="4" BorderThickness="1"
+                                            BorderBrush="{DynamicResource {x:Static vsui:EnvironmentColors.ToolWindowBorderBrushKey}}">
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                                                <Button Style="{StaticResource Uefi.CompactButton}" Content="Open"
+                                                        Click="ExplorerOpenItem_Click" Tag="{Binding ResolvedPath}" Margin="0,0,4,0"
+                                                        IsEnabled="{Binding Exists}"/>
+                                                <Button Style="{StaticResource Uefi.CompactButton}" Content="Build"
+                                                        Click="ExplorerBuildModule_Click" Tag="{Binding ResolvedPath}"
+                                                        IsEnabled="{Binding IsBuildableModule}"
+                                                        ToolTip="Build this .inf module with build -m"/>
+                                            </StackPanel>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding DisplayTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding Subtitle}" FontSize="11" Opacity="0.72" TextTrimming="CharacterEllipsis"
+                                                           ToolTip="{Binding ResolvedPath}"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </HeaderedContentControl>
+            </StackPanel>
+
+            <!-- ============================================================ Tab 3: GUID Lab -->
+            <StackPanel x:Name="GuidTabPanel" Grid.Row="2" Visibility="Collapsed">
+                <HeaderedContentControl Style="{StaticResource Uefi.Card}" Header="EFI GUID generator &amp; converter" Tag="&#xE943;">
+                    <StackPanel>
+                        <TextBlock Text="Symbol / Protocol name" Style="{StaticResource Uefi.Caption}"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="GuidNameTextBox" Style="{StaticResource Uefi.TextBox}"
+                                     Text="MyCustomProtocol" TextChanged="GuidNameTextBox_TextChanged"
+                                     AutomationProperties.Name="GUID name"
+                                     ToolTip="Base name used for DEC / INF and C header declarations"/>
+                            <Button Grid.Column="1" Style="{StaticResource Uefi.PrimaryButton}" Margin="6,0,0,0"
+                                    Tag="&#xE895;" Content="New GUID" Click="GenerateGuid_Click"
+                                    ToolTip="Generate a fresh random EFI GUID"/>
+                        </Grid>
+
+                        <DockPanel Margin="0,12,0,4">
+                            <TextBlock DockPanel.Dock="Right" Text="UUID or { 0x..., ... }" Style="{StaticResource Uefi.Caption}" Opacity="0.55"/>
+                            <TextBlock Text="Convert / import existing GUID" Style="{StaticResource Uefi.Caption}"/>
+                        </DockPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="GuidImportTextBox" Style="{StaticResource Uefi.MonoTextBox}"
+                                     AutomationProperties.Name="Import existing GUID"
+                                     ToolTip="Paste an existing GUID in Registry UUID or C EFI_GUID struct format"/>
+                            <Button Grid.Column="1" Style="{StaticResource Uefi.Button}" Margin="6,0,0,0"
+                                    Content="Convert" Click="ParseGuid_Click"/>
+                        </Grid>
+                        <TextBlock x:Name="GuidImportErrorText" Foreground="{StaticResource Uefi.ErrorBrush}" FontSize="11"
+                                   Margin="0,4,0,0" Visibility="Collapsed"/>
+
+                        <!-- Format 1: C Struct -->
+                        <DockPanel Margin="0,12,0,4">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Style="{StaticResource Uefi.IconButton}" Width="24" Height="22" FontSize="12"
+                                        Content="&#xE77F;" Click="InsertCStruct_Click" ToolTip="Insert C struct at caret"/>
+                                <Button Style="{StaticResource Uefi.IconButton}" Width="24" Height="22" FontSize="12"
+                                        Content="&#xE8C8;" Click="CopyCStruct_Click" ToolTip="Copy C structure"/>
+                            </StackPanel>
+                            <TextBlock Text="C structure (EFI_GUID)" Style="{StaticResource Uefi.Caption}" VerticalAlignment="Center" Margin="0"/>
+                        </DockPanel>
+                        <TextBox x:Name="CStructTextBox" Style="{StaticResource Uefi.CodeBox}" AutomationProperties.Name="C structure"/>
+
+                        <!-- Format 2: C Global -->
+                        <DockPanel Margin="0,10,0,4">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Style="{StaticResource Uefi.IconButton}" Width="24" Height="22" FontSize="12"
+                                        Content="&#xE77F;" Click="InsertCGlobal_Click" ToolTip="Insert C global definition at caret"/>
+                                <Button Style="{StaticResource Uefi.IconButton}" Width="24" Height="22" FontSize="12"
+                                        Content="&#xE8C8;" Click="CopyCGlobal_Click" ToolTip="Copy C global definition"/>
+                            </StackPanel>
+                            <TextBlock Text="C global definition" Style="{StaticResource Uefi.Caption}" VerticalAlignment="Center" Margin="0"/>
+                        </DockPanel>
+                        <TextBox x:Name="CGlobalTextBox" Style="{StaticResource Uefi.CodeBox}" AutomationProperties.Name="C global definition"/>
+
+                        <!-- Format 3: C Header -->
+                        <DockPanel Margin="0,10,0,4">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Style="{StaticResource Uefi.IconButton}" Width="24" Height="22" FontSize="12"
+                                        Content="&#xE77F;" Click="InsertCHeader_Click" ToolTip="Insert C header #define + extern at caret"/>
+                                <Button Style="{StaticResource Uefi.IconButton}" Width="24" Height="22" FontSize="12"
+                                        Content="&#xE8C8;" Click="CopyCHeader_Click" ToolTip="Copy C header declaration"/>
+                            </StackPanel>
+                            <TextBlock Text="C header (#define + extern)" Style="{StaticResource Uefi.Caption}" VerticalAlignment="Center" Margin="0"/>
+                        </DockPanel>
+                        <TextBox x:Name="CHeaderTextBox" Style="{StaticResource Uefi.CodeBox}" AutomationProperties.Name="C header"/>
+
+                        <!-- Format 4: DEC / INF -->
+                        <DockPanel Margin="0,10,0,4">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Style="{StaticResource Uefi.IconButton}" Width="24" Height="22" FontSize="12"
+                                        Content="&#xE77F;" Click="InsertDecFormat_Click" ToolTip="Insert DEC declaration at caret"/>
+                                <Button Style="{StaticResource Uefi.IconButton}" Width="24" Height="22" FontSize="12"
+                                        Content="&#xE8C8;" Click="CopyDecFormat_Click" ToolTip="Copy DEC / INF declaration"/>
+                            </StackPanel>
+                            <TextBlock Text="DEC declaration" Style="{StaticResource Uefi.Caption}" VerticalAlignment="Center" Margin="0"/>
+                        </DockPanel>
+                        <TextBox x:Name="DecFormatTextBox" Style="{StaticResource Uefi.CodeBox}" AutomationProperties.Name="DEC declaration"/>
+
+                        <!-- Format 5: Registry UUID -->
+                        <DockPanel Margin="0,10,0,4">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Style="{StaticResource Uefi.IconButton}" Width="24" Height="22" FontSize="12"
+                                        Content="&#xE77F;" Click="InsertRegistry_Click" ToolTip="Insert UUID at caret (FILE_GUID)"/>
+                                <Button Style="{StaticResource Uefi.IconButton}" Width="24" Height="22" FontSize="12"
+                                        Content="&#xE8C8;" Click="CopyRegistry_Click" ToolTip="Copy registry UUID"/>
+                            </StackPanel>
+                            <TextBlock Text="Registry / FILE_GUID (UUID)" Style="{StaticResource Uefi.Caption}" VerticalAlignment="Center" Margin="0"/>
+                        </DockPanel>
+                        <TextBox x:Name="RegistryTextBox" Style="{StaticResource Uefi.CodeBox}" AutomationProperties.Name="Registry format"/>
+
+                        <Button Style="{StaticResource Uefi.Button}" Margin="0,14,0,0" Tag="&#xE77F;"
+                                Content="Insert C structure at caret" Click="InsertAtCaret_Click"
+                                ToolTip="Insert the C structure at the caret in the active document (copies it to the clipboard when no document is open)"/>
+                    </StackPanel>
+                </HeaderedContentControl>
+            </StackPanel>
         </Grid>
     </ScrollViewer>
 </UserControl>

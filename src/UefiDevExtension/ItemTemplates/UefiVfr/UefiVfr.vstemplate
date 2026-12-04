@@ -1,0 +1,14 @@
+<VSTemplate Version="3.0.0" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005" Type="Item">
+  <TemplateData>
+    <DefaultName>Form.vfr</DefaultName>
+    <Name>UEFI VFR Visual Form (.vfr)</Name>
+    <Description>Creates a standard EDK II Visual Forms Representation (.vfr) file.</Description>
+    <ProjectType>VC</ProjectType>
+    <SortOrder>50</SortOrder>
+    <Icon>__TemplateIcon.ico</Icon>
+    <TemplateID>Uefi.Item.Vfr</TemplateID>
+  </TemplateData>
+  <TemplateContent>
+    <ProjectItem ReplaceParameters="true" TargetFileName="$fileinputname$.vfr">Form.vfr</ProjectItem>
+  </TemplateContent>
+</VSTemplate>

@@ -1,5 +1,9 @@
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -7,6 +11,7 @@ using System.Windows.Threading;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using Microsoft.Win32;
+using UefiDevExtension.Commands;
 using UefiDevExtension.Options;
 using UefiDevExtension.Services;
 
@@ -14,16 +19,35 @@ namespace UefiDevExtension.ToolWindows
 {
     public partial class UefiToolWindowControl : UserControl
     {
+        public enum ToolTab
+        {
+            BuildRun,
+            Explorer,
+            GuidLab
+        }
+
+        private sealed class ExplorerRowItem
+        {
+            public string DisplayTitle { get; set; } = string.Empty;
+            public string Subtitle { get; set; } = string.Empty;
+            public string? ResolvedPath { get; set; }
+            public bool Exists { get; set; }
+            public bool IsInclude { get; set; }
+            public bool IsBuildableModule => Exists && !IsInclude;
+        }
+
         private const double TwoColumnMinWidth = 760;
         private const string CopyGlyph = "\uE8C8";
         private const string CopiedGlyph = "\uE73E";
 
-        private enum StatusKind { Success, Warning, Error }
+        private enum StatusKind { Success, Warning, Error, Neutral }
 
         private Guid _currentGuid = Guid.NewGuid();
         private bool _isInitializing = true;
         private bool _guidGenerated;
         private bool? _isTwoColumn;
+        private readonly List<ExplorerRowItem> _allExplorerItems = new List<ExplorerRowItem>();
+        private string? _resolvedActiveDscFullPath;
 
         public UefiToolWindowControl()
         {
@@ -31,6 +55,38 @@ namespace UefiDevExtension.ToolWindows
             Loaded += UefiToolWindowControl_Loaded;
             Unloaded += UefiToolWindowControl_Unloaded;
             SizeChanged += (_, __) => UpdateLayoutMode();
+        }
+
+        public void SelectTab(ToolTab tab)
+        {
+            switch (tab)
+            {
+                case ToolTab.Explorer:
+                    ExplorerTabRadio.IsChecked = true;
+                    break;
+                case ToolTab.GuidLab:
+                    GuidTabRadio.IsChecked = true;
+                    break;
+                default:
+                    BuildTabRadio.IsChecked = true;
+                    break;
+            }
+        }
+
+        private void NavTab_Checked(object sender, RoutedEventArgs e)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (BuildTabPanel == null || ExplorerTabPanel == null || GuidTabPanel == null)
+                return;
+
+            BuildTabPanel.Visibility = BuildTabRadio.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            ExplorerTabPanel.Visibility = ExplorerTabRadio.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            GuidTabPanel.Visibility = GuidTabRadio.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+
+            if (ExplorerTabRadio.IsChecked == true && _allExplorerItems.Count == 0)
+            {
+                StartExplorerRefresh();
+            }
         }
 
         private void UefiToolWindowControl_Loaded(object sender, RoutedEventArgs e)
@@ -43,19 +99,25 @@ namespace UefiDevExtension.ToolWindows
                 GenerateNewGuid();
                 _guidGenerated = true;
             }
-            RefreshDiagnostics();
+            UpdateBuildAndQemuButtons(UefiBuildService.IsBuilding, QemuRunnerService.IsQemuRunning);
+            StartDiagnosticsRefresh();
             _isInitializing = false;
 
             UefiOptionsPage.SettingsChanged -= OnSettingsChanged;
             UefiOptionsPage.SettingsChanged += OnSettingsChanged;
+            UefiBuildService.BuildStateChanged -= OnBuildStateChanged;
+            UefiBuildService.BuildStateChanged += OnBuildStateChanged;
+            QemuRunnerService.QemuStateChanged -= OnQemuStateChanged;
+            QemuRunnerService.QemuStateChanged += OnQemuStateChanged;
         }
 
         private void UefiToolWindowControl_Unloaded(object sender, RoutedEventArgs e)
         {
             UefiOptionsPage.SettingsChanged -= OnSettingsChanged;
+            UefiBuildService.BuildStateChanged -= OnBuildStateChanged;
+            QemuRunnerService.QemuStateChanged -= OnQemuStateChanged;
         }
 
-        /// <summary>Keeps the panel in sync when settings are changed in Tools > Options.</summary>
         private void OnSettingsChanged(object sender, EventArgs e)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
@@ -63,7 +125,11 @@ namespace UefiDevExtension.ToolWindows
             try
             {
                 LoadOptions();
-                RefreshDiagnostics();
+                StartDiagnosticsRefresh();
+                if (ExplorerTabRadio.IsChecked == true)
+                {
+                    StartExplorerRefresh();
+                }
             }
             finally
             {
@@ -71,7 +137,46 @@ namespace UefiDevExtension.ToolWindows
             }
         }
 
-        /// <summary>One column in a narrow panel, two side by side when docked somewhere wide.</summary>
+        private void OnBuildStateChanged(object sender, BuildStatusEventArgs e)
+        {
+            UefiPackage.RunFireAndForget(async () =>
+            {
+                await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+                UpdateBuildAndQemuButtons(e.IsBuilding, QemuRunnerService.IsQemuRunning);
+                if (e.IsBuilding)
+                {
+                    SetStatus(BuildStateDot, BuildStateText, StatusKind.Neutral, e.Summary);
+                }
+                else if (e.Succeeded == true)
+                {
+                    SetStatus(BuildStateDot, BuildStateText, e.WarningCount > 0 ? StatusKind.Warning : StatusKind.Success, e.Summary);
+                }
+                else
+                {
+                    SetStatus(BuildStateDot, BuildStateText, StatusKind.Error, e.Summary);
+                }
+            }, "UefiDevKit/BuildStateChanged");
+        }
+
+        private void OnQemuStateChanged(object sender, bool isRunning)
+        {
+            UefiPackage.RunFireAndForget(async () =>
+            {
+                await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+                UpdateBuildAndQemuButtons(UefiBuildService.IsBuilding, isRunning);
+            }, "UefiDevKit/QemuStateChanged");
+        }
+
+        private void UpdateBuildAndQemuButtons(bool isBuilding, bool isQemuRunning)
+        {
+            BuildButton.IsEnabled = !isBuilding;
+            BuildModuleButton.IsEnabled = !isBuilding;
+            RebuildButton.IsEnabled = !isBuilding;
+            CleanButton.IsEnabled = !isBuilding;
+            CancelBuildButton.IsEnabled = isBuilding;
+            StopQemuButton.IsEnabled = isQemuRunning;
+        }
+
         private void UpdateLayoutMode()
         {
             bool twoColumn = ActualWidth >= TwoColumnMinWidth;
@@ -89,6 +194,7 @@ namespace UefiDevExtension.ToolWindows
         {
             StatusKind.Success => "Uefi.SuccessBrush",
             StatusKind.Warning => "Uefi.WarningBrush",
+            StatusKind.Neutral => "Uefi.NeutralBrush",
             _ => "Uefi.ErrorBrush"
         });
 
@@ -106,6 +212,14 @@ namespace UefiDevExtension.ToolWindows
             text.ToolTip = detail ?? message;
         }
 
+        private void ApplyProbeResult(System.Windows.Shapes.Ellipse dot, TextBlock text, ToolProbeResult probe)
+        {
+            StatusKind kind = probe.IsAvailable
+                ? StatusKind.Success
+                : (probe.IsWarning ? StatusKind.Warning : StatusKind.Error);
+            SetStatus(dot, text, kind, probe.Summary, probe.Detail);
+        }
+
         private void ShowWorkspaceFeedback(StatusKind kind, string message)
         {
             Color color = ((SolidColorBrush)GetStatusBrush(kind)).Color;
@@ -119,31 +233,8 @@ namespace UefiDevExtension.ToolWindows
 
         private void LoadOptions()
         {
+            ThreadHelper.ThrowIfNotOnUIThread();
             var options = UefiOptionsPage.Instance;
-            bool migrated = false;
-            if (string.Equals(options.Workspace, @"C:\edk2", StringComparison.OrdinalIgnoreCase) && Directory.Exists(@"D:\edk2"))
-            {
-                options.Workspace = @"D:\edk2";
-                migrated = true;
-            }
-            if (string.Equals(options.ToolChainTag, "VS2022", StringComparison.OrdinalIgnoreCase) &&
-                File.Exists(Path.Combine(@"D:\edk2", "Conf", "tools_def.txt")))
-            {
-                options.ToolChainTag = "VS2026";
-                migrated = true;
-            }
-            string targetFile = Path.Combine(options.Workspace, "Conf", "target.txt");
-            if (string.Equals(options.ToolChainTag, "VS2026", StringComparison.OrdinalIgnoreCase) &&
-                File.Exists(targetFile) &&
-                File.ReadAllText(targetFile).IndexOf("TOOL_CHAIN_TAG = VS2026", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                options.ToolChainTag = string.Empty;
-                migrated = true;
-            }
-            if (migrated)
-            {
-                options.SaveSettingsToStorage();
-            }
 
             ToolchainTextBox.Text = options.ToolChainTag;
             DscTextBox.Text = options.ActiveDsc;
@@ -151,14 +242,17 @@ namespace UefiDevExtension.ToolWindows
             string ws = options.Workspace;
             if (string.IsNullOrWhiteSpace(ws) || !Directory.Exists(ws))
             {
-                if (Directory.Exists(@"D:\edk2")) ws = @"D:\edk2";
-                else if (Directory.Exists(@"C:\edk2")) ws = @"C:\edk2";
+                string? detected = ToolEnvironmentService.FindBestEdk2Workspace(UefiBuildService.ResolveSolutionDirectory());
+                if (detected != null)
+                {
+                    ws = detected;
+                }
             }
             WorkspacePathTextBox.Text = ws;
 
             foreach (ComboBoxItem item in ArchComboBox.Items)
             {
-                if (item.Content.ToString() == options.Architecture.ToString())
+                if (string.Equals(item.Content?.ToString(), options.Architecture.ToString(), StringComparison.OrdinalIgnoreCase))
                 {
                     ArchComboBox.SelectedItem = item;
                     break;
@@ -167,13 +261,15 @@ namespace UefiDevExtension.ToolWindows
 
             foreach (ComboBoxItem item in TargetComboBox.Items)
             {
-                if (item.Content.ToString() == options.BuildTarget.ToString())
+                if (string.Equals(item.Content?.ToString(), options.BuildTarget.ToString(), StringComparison.OrdinalIgnoreCase))
                 {
                     TargetComboBox.SelectedItem = item;
                     break;
                 }
             }
         }
+
+        // ------------------------------------------------------------------ Workspace
 
         private void BrowseWorkspace_Click(object sender, RoutedEventArgs e)
         {
@@ -191,15 +287,13 @@ namespace UefiDevExtension.ToolWindows
 
         private void AutoDetect_Click(object sender, RoutedEventArgs e)
         {
-            string[] candidates = { @"D:\edk2", @"C:\edk2", @"E:\edk2", @"D:\src\edk2", @"C:\src\edk2" };
-            foreach (var c in candidates)
+            ThreadHelper.ThrowIfNotOnUIThread();
+            string? found = ToolEnvironmentService.FindBestEdk2Workspace(UefiBuildService.ResolveSolutionDirectory());
+            if (found != null)
             {
-                if (Directory.Exists(c) && Directory.Exists(Path.Combine(c, "MdePkg")))
-                {
-                    WorkspacePathTextBox.Text = c;
-                    ShowWorkspaceFeedback(StatusKind.Success, $"Found EDK II at {c}. Select Apply & fix headers to use it.");
-                    return;
-                }
+                WorkspacePathTextBox.Text = found;
+                ShowWorkspaceFeedback(StatusKind.Success, $"Found EDK II at {found}. Select Apply & fix headers to save and configure IntelliSense.");
+                return;
             }
             ShowWorkspaceFeedback(StatusKind.Warning, "No EDK II checkout was found in the usual locations. Use the folder button to pick it.");
         }
@@ -216,12 +310,10 @@ namespace UefiDevExtension.ToolWindows
 
             bool looksLikeEdk2 = Directory.Exists(Path.Combine(path, "MdePkg"));
 
-            // 1. Save to options
             var options = UefiOptionsPage.Instance;
             options.Workspace = path;
             options.SaveSettingsToStorage();
 
-            // 2. Set environment variables (process + user)
             try
             {
                 Environment.SetEnvironmentVariable("WORKSPACE", path, EnvironmentVariableTarget.Process);
@@ -229,115 +321,222 @@ namespace UefiDevExtension.ToolWindows
             }
             catch { }
 
-            // 3. Update any active project in solution
-            int updatedProjects = ConfigureActiveProjectsIntelliSense(path);
+            string? solutionDir = UefiBuildService.ResolveSolutionDirectory();
+            int updatedProjects = IntelliSenseService.ConfigureSolutionProjects(
+                solutionDir,
+                path,
+                options.PackagesPath,
+                options.Architecture);
 
-            RefreshDiagnostics();
+            StartDiagnosticsRefresh();
 
             string msg = $"WORKSPACE set to {path}.";
             if (updatedProjects > 0)
             {
-                msg += $" Include paths added to {updatedProjects} project(s).";
-            }
-            if (looksLikeEdk2)
-            {
-                ShowWorkspaceFeedback(StatusKind.Success, msg);
-            }
-            else
-            {
-                ShowWorkspaceFeedback(StatusKind.Warning, msg + " MdePkg is not in this folder, so it may not be the EDK II root.");
+                msg += $" IntelliSense include paths & defines updated in {updatedProjects} project(s).";
             }
 
-            _ = ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
+            if (looksLikeEdk2)
+                ShowWorkspaceFeedback(StatusKind.Success, msg);
+            else
+                ShowWorkspaceFeedback(StatusKind.Warning, msg + " MdePkg is not in this folder, so it may not be the EDK II root.");
+
+            UefiPackage.RunFireAndForget(async () =>
             {
                 await UefiBuildService.WriteLineAsync($"[UEFI Extension] WORKSPACE configured: {path}");
                 await UefiBuildService.SetStatusBarAsync($"UEFI: Workspace configured -> {path}");
-            });
+            }, "UefiDevKit/SetWorkspaceLog");
         }
 
-        private int ConfigureActiveProjectsIntelliSense(string workspacePath)
-        {
-            ThreadHelper.ThrowIfNotOnUIThread();
-            int count = 0;
-            try
-            {
-                var dte = Package.GetGlobalService(typeof(SDTE)) as EnvDTE.DTE;
-                if (dte?.Solution == null || string.IsNullOrEmpty(dte.Solution.FullName))
-                    return 0;
+        // ------------------------------------------------------------------ Diagnostics
 
-                string solDir = Path.GetDirectoryName(dte.Solution.FullName) ?? "";
-                if (Directory.Exists(solDir))
-                {
-                    var vcxprojs = Directory.GetFiles(solDir, "*.vcxproj", SearchOption.AllDirectories);
-                    string concreteInclude = $@"{workspacePath}\MdePkg\Include;{workspacePath}\MdePkg\Include\X64;{workspacePath}\MdeModulePkg\Include;";
-
-                    foreach (var vcx in vcxprojs)
-                    {
-                        try
-                        {
-                            string content = File.ReadAllText(vcx);
-                            bool modified = false;
-
-                            if (!content.Contains(workspacePath + @"\MdePkg\Include") && content.Contains("NMakeIncludeSearchPath"))
-                            {
-                                content = content.Replace("<NMakeIncludeSearchPath>", "<NMakeIncludeSearchPath>" + concreteInclude);
-                                modified = true;
-                            }
-
-                            if (modified)
-                            {
-                                File.WriteAllText(vcx, content);
-                                count++;
-                            }
-                        }
-                        catch { }
-                    }
-                }
-            }
-            catch { }
-            return count;
-        }
-
-        private void RefreshDiagnostics()
+        private void StartDiagnosticsRefresh()
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             var options = UefiOptionsPage.Instance;
             string workspace = UefiBuildService.ResolveWorkspace(options);
+            string toolchainHint = options.ToolChainTag;
+            string qemuHint = options.QemuPath;
+            string ovmfHint = options.OvmfBiosPath;
+            UefiArch arch = options.Architecture;
 
-            if (Directory.Exists(workspace))
+            var dte = Package.GetGlobalService(typeof(SDTE)) as EnvDTE.DTE;
+            string? vsVersion = dte?.Version;
+
+            UefiPackage.RunFireAndForget(async () =>
             {
-                if (File.Exists(Path.Combine(workspace, "edksetup.bat")))
-                    SetStatus(WorkspaceStatusDot, WorkspaceStatusText, StatusKind.Success, workspace);
-                else
-                    SetStatus(WorkspaceStatusDot, WorkspaceStatusText, StatusKind.Warning,
-                        $"edksetup.bat missing · {workspace}", $"{workspace} exists but has no edksetup.bat");
-            }
-            else
-            {
-                SetStatus(WorkspaceStatusDot, WorkspaceStatusText, StatusKind.Error,
-                    string.IsNullOrWhiteSpace(workspace) ? "Not set" : $"Not found · {workspace}");
-            }
+                EnvironmentDiagnostics diag = await Task.Run(() =>
+                    ToolEnvironmentService.InspectEnvironment(workspace, toolchainHint, vsVersion, qemuHint, ovmfHint, arch));
 
-            string? qemu = QemuRunnerService.FindQemuExecutable(options.QemuPath);
-            if (qemu != null)
-                SetStatus(QemuStatusDot, QemuStatusText, StatusKind.Success, Path.GetFileName(qemu), qemu);
-            else
-                SetStatus(QemuStatusDot, QemuStatusText, StatusKind.Warning, "Not found",
-                    "Install QEMU, add it to PATH, or set its path in Settings");
-
-            string? ovmf = QemuRunnerService.FindOvmfFirmware(workspace, options.OvmfBiosPath);
-            if (ovmf != null)
-                SetStatus(OvmfStatusDot, OvmfStatusText, StatusKind.Success, Path.GetFileName(ovmf), ovmf);
-            else
-                SetStatus(OvmfStatusDot, OvmfStatusText, StatusKind.Warning, "Not found",
-                    "Build OvmfPkg, or set the OVMF.fd path in Settings");
+                await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+                ApplyProbeResult(WorkspaceStatusDot, WorkspaceStatusText, diag.Workspace);
+                ApplyProbeResult(ToolchainStatusDot, ToolchainStatusText, diag.Toolchain);
+                ApplyProbeResult(NasmStatusDot, NasmStatusText, diag.Nasm);
+                ApplyProbeResult(IaslStatusDot, IaslStatusText, diag.Iasl);
+                ApplyProbeResult(PythonStatusDot, PythonStatusText, diag.Python);
+                ApplyProbeResult(QemuStatusDot, QemuStatusText, diag.Qemu);
+                ApplyProbeResult(OvmfStatusDot, OvmfStatusText, diag.Firmware);
+            }, "UefiDevKit/RefreshDiagnostics");
         }
 
         private void Refresh_Click(object sender, RoutedEventArgs e)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            RefreshDiagnostics();
+            StartDiagnosticsRefresh();
         }
+
+        // ------------------------------------------------------------------ Explorer
+
+        private void StartExplorerRefresh()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var options = UefiOptionsPage.Instance;
+            string workspace = UefiBuildService.ResolveWorkspace(options);
+            string packagesPath = options.PackagesPath;
+            string activeDsc = UefiBuildService.ResolveActiveProjectDsc() ?? options.ActiveDsc;
+            string? resolvedDsc = Edk2WorkspaceParser.ResolveEdk2Path(activeDsc, workspace, packagesPath);
+            _resolvedActiveDscFullPath = resolvedDsc;
+
+            if (string.IsNullOrEmpty(resolvedDsc) || !File.Exists(resolvedDsc))
+            {
+                ExplorerPlatformNameText.Text = string.IsNullOrWhiteSpace(activeDsc) ? "No Active DSC" : activeDsc;
+                ExplorerPlatformMetaText.Text = "DSC file was not found under the configured workspace.";
+                ExplorerCountsText.Text = string.Empty;
+                _allExplorerItems.Clear();
+                ExplorerComponentsList.ItemsSource = null;
+                return;
+            }
+
+            ExplorerPlatformMetaText.Text = "Parsing DSC…";
+            UefiPackage.RunFireAndForget(async () =>
+            {
+                Edk2DscModel model = await Task.Run(() =>
+                    Edk2WorkspaceParser.ParseDsc(resolvedDsc!, workspace, packagesPath));
+
+                await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+                ExplorerPlatformNameText.Text = string.IsNullOrWhiteSpace(model.PlatformName)
+                    ? Path.GetFileNameWithoutExtension(resolvedDsc!)
+                    : model.PlatformName;
+
+                var metaParts = new List<string>();
+                if (!string.IsNullOrWhiteSpace(model.SupportedArchitectures))
+                    metaParts.Add($"Arch: {model.SupportedArchitectures}");
+                if (!string.IsNullOrWhiteSpace(model.OutputDirectory))
+                    metaParts.Add($"Out: {model.OutputDirectory}");
+                if (!string.IsNullOrWhiteSpace(model.FlashDefinition))
+                    metaParts.Add($"FDF: {model.FlashDefinition}");
+                ExplorerPlatformMetaText.Text = metaParts.Count > 0 ? string.Join(" · ", metaParts) : resolvedDsc;
+
+                _allExplorerItems.Clear();
+                foreach (Edk2ModuleReference comp in model.Components)
+                {
+                    _allExplorerItems.Add(new ExplorerRowItem
+                    {
+                        DisplayTitle = comp.DisplayName,
+                        Subtitle = comp.RelativePath + (comp.Exists ? string.Empty : "  (missing)"),
+                        ResolvedPath = comp.ResolvedPath,
+                        Exists = comp.Exists,
+                        IsInclude = false
+                    });
+                }
+
+                foreach (Edk2IncludeReference inc in model.Includes)
+                {
+                    _allExplorerItems.Add(new ExplorerRowItem
+                    {
+                        DisplayTitle = $"!include {Path.GetFileName(inc.RawPath)}",
+                        Subtitle = inc.RawPath + (inc.Exists ? string.Empty : "  (missing)"),
+                        ResolvedPath = inc.ResolvedPath,
+                        Exists = inc.Exists,
+                        IsInclude = true
+                    });
+                }
+
+                ApplyExplorerFilter();
+            }, "UefiDevKit/RefreshExplorer");
+        }
+
+        private void ApplyExplorerFilter()
+        {
+            string filter = ExplorerFilterTextBox.Text.Trim();
+            List<ExplorerRowItem> visible = string.IsNullOrEmpty(filter)
+                ? _allExplorerItems
+                : _allExplorerItems.Where(i =>
+                    i.DisplayTitle.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    i.Subtitle.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+
+            int modCount = visible.Count(i => !i.IsInclude);
+            int incCount = visible.Count(i => i.IsInclude);
+            ExplorerCountsText.Text = $"{modCount} component(s), {incCount} include(s)";
+            ExplorerComponentsList.ItemsSource = visible;
+        }
+
+        private void ExplorerFilterTextBox_TextChanged(object sender, TextChangedEventArgs e) => ApplyExplorerFilter();
+
+        private void RefreshExplorer_Click(object sender, RoutedEventArgs e)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            StartExplorerRefresh();
+        }
+
+        private void OpenActiveDsc_Click(object sender, RoutedEventArgs e)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (!string.IsNullOrEmpty(_resolvedActiveDscFullPath) && File.Exists(_resolvedActiveDscFullPath))
+            {
+                OpenDocumentInVs(_resolvedActiveDscFullPath!);
+            }
+        }
+
+        private void OpenBuildOutput_Click(object sender, RoutedEventArgs e)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var options = UefiOptionsPage.Instance;
+            string workspace = UefiBuildService.ResolveWorkspace(options);
+            string activeDsc = UefiBuildService.ResolveActiveProjectDsc() ?? options.ActiveDsc;
+            string outDir = UefiBuildService.ResolveOutputDirectory(workspace, activeDsc);
+            if (!Directory.Exists(outDir))
+            {
+                outDir = Path.Combine(workspace, "Build");
+            }
+
+            if (Directory.Exists(outDir))
+            {
+                Process.Start(new ProcessStartInfo { FileName = outDir, UseShellExecute = true });
+            }
+        }
+
+        private void ExplorerOpenItem_Click(object sender, RoutedEventArgs e)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (sender is Button btn && btn.Tag is string path && File.Exists(path))
+            {
+                OpenDocumentInVs(path);
+            }
+        }
+
+        private void ExplorerBuildModule_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button btn && btn.Tag is string path && File.Exists(path))
+            {
+                UefiPackage.RunFireAndForget(async () =>
+                {
+                    await UefiBuildService.RunModuleBuildAsync(path);
+                }, "UefiDevKit/ExplorerBuildModule");
+            }
+        }
+
+        private static void OpenDocumentInVs(string filePath)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (UefiPackage.Instance == null || !File.Exists(filePath))
+                return;
+
+            VsShellUtilities.OpenDocument(UefiPackage.Instance, filePath, Guid.Empty, out _, out _, out IVsWindowFrame? frame);
+            frame?.Show();
+        }
+
+        // ------------------------------------------------------------------ GUID Lab
 
         private void GenerateNewGuid()
         {
@@ -349,13 +548,32 @@ namespace UefiDevExtension.ToolWindows
         {
             string name = GuidNameTextBox.Text.Trim();
             CStructTextBox.Text = GuidHelper.FormatCStruct(_currentGuid);
+            CGlobalTextBox.Text = GuidHelper.FormatCGlobalDefinition(name, _currentGuid);
+            CHeaderTextBox.Text = GuidHelper.FormatCHeader(name, _currentGuid);
             DecFormatTextBox.Text = GuidHelper.FormatDecDeclaration(name, _currentGuid);
             RegistryTextBox.Text = GuidHelper.FormatRegistry(_currentGuid);
         }
 
         private void GenerateGuid_Click(object sender, RoutedEventArgs e)
         {
+            GuidImportErrorText.Visibility = Visibility.Collapsed;
             GenerateNewGuid();
+        }
+
+        private void ParseGuid_Click(object sender, RoutedEventArgs e)
+        {
+            string input = GuidImportTextBox.Text.Trim();
+            if (GuidHelper.TryParseGuid(input, out Guid parsed))
+            {
+                _currentGuid = parsed;
+                GuidImportErrorText.Visibility = Visibility.Collapsed;
+                UpdateGuidDisplays();
+            }
+            else
+            {
+                GuidImportErrorText.Text = "Could not parse GUID. Paste a UUID (xxxxxxxx-xxxx-...) or C struct ({ 0x..., ... }).";
+                GuidImportErrorText.Visibility = Visibility.Visible;
+            }
         }
 
         private void GuidNameTextBox_TextChanged(object sender, TextChangedEventArgs e)
@@ -367,10 +585,17 @@ namespace UefiDevExtension.ToolWindows
         }
 
         private void CopyCStruct_Click(object sender, RoutedEventArgs e) => CopyToClipboard(sender, CStructTextBox.Text);
-
+        private void CopyCGlobal_Click(object sender, RoutedEventArgs e) => CopyToClipboard(sender, CGlobalTextBox.Text);
+        private void CopyCHeader_Click(object sender, RoutedEventArgs e) => CopyToClipboard(sender, CHeaderTextBox.Text);
         private void CopyDecFormat_Click(object sender, RoutedEventArgs e) => CopyToClipboard(sender, DecFormatTextBox.Text);
-
         private void CopyRegistry_Click(object sender, RoutedEventArgs e) => CopyToClipboard(sender, RegistryTextBox.Text);
+
+        private void InsertCStruct_Click(object sender, RoutedEventArgs e) => InsertTextAtCaret(CStructTextBox.Text);
+        private void InsertCGlobal_Click(object sender, RoutedEventArgs e) => InsertTextAtCaret(CGlobalTextBox.Text);
+        private void InsertCHeader_Click(object sender, RoutedEventArgs e) => InsertTextAtCaret(CHeaderTextBox.Text);
+        private void InsertDecFormat_Click(object sender, RoutedEventArgs e) => InsertTextAtCaret(DecFormatTextBox.Text);
+        private void InsertRegistry_Click(object sender, RoutedEventArgs e) => InsertTextAtCaret(RegistryTextBox.Text);
+        private void InsertAtCaret_Click(object sender, RoutedEventArgs e) => InsertTextAtCaret(CStructTextBox.Text);
 
         private static void CopyToClipboard(object sender, string text)
         {
@@ -380,12 +605,11 @@ namespace UefiDevExtension.ToolWindows
             }
             catch (System.Runtime.InteropServices.ExternalException)
             {
-                return; // the clipboard is locked by another process
+                return;
             }
 
             if (sender is Button button)
             {
-                // Swap the copy glyph for a check mark briefly so the click is acknowledged.
                 button.Content = CopiedGlyph;
                 var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.4) };
                 timer.Tick += (_, __) =>
@@ -397,24 +621,30 @@ namespace UefiDevExtension.ToolWindows
             }
         }
 
-        private void InsertAtCaret_Click(object sender, RoutedEventArgs e)
+        private void InsertTextAtCaret(string text)
         {
-            _ = ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
+            UefiPackage.RunFireAndForget(async () =>
             {
                 await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-                var dte = await AsyncServiceProvider.GlobalProvider.GetServiceAsync(typeof(EnvDTE.DTE)) as EnvDTE.DTE;
-                if (dte?.ActiveDocument?.Selection is EnvDTE.TextSelection textSelection)
+                object? service = await AsyncServiceProvider.GlobalProvider.GetServiceAsync(typeof(EnvDTE.DTE));
+                if (service is EnvDTE.DTE dte && dte.ActiveDocument?.Selection is EnvDTE.TextSelection textSelection)
                 {
-                    textSelection.Insert(CStructTextBox.Text);
+                    textSelection.Insert(text);
                     await UefiBuildService.SetStatusBarAsync($"UEFI: Inserted GUID {_currentGuid:D}");
                 }
                 else
                 {
-                    Clipboard.SetText(CStructTextBox.Text);
-                    await UefiBuildService.SetStatusBarAsync($"UEFI: Copied GUID to clipboard");
+                    try
+                    {
+                        Clipboard.SetText(text);
+                        await UefiBuildService.SetStatusBarAsync("UEFI: Copied GUID to clipboard");
+                    }
+                    catch { }
                 }
-            });
+            }, "UefiDevKit/InsertTextAtCaret");
         }
+
+        // ------------------------------------------------------------------ Build / QEMU Settings & Actions
 
         private void ArchComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
@@ -424,6 +654,7 @@ namespace UefiDevExtension.ToolWindows
             {
                 UefiOptionsPage.Instance.Architecture = arch;
                 UefiOptionsPage.Instance.SaveSettingsToStorage();
+                StartDiagnosticsRefresh();
             }
         }
 
@@ -480,74 +711,111 @@ namespace UefiDevExtension.ToolWindows
                 DscTextBox.Text = path;
                 options.ActiveDsc = path;
                 options.SaveSettingsToStorage();
+                StartExplorerRefresh();
             }
         }
 
         private void Build_Click(object sender, RoutedEventArgs e)
         {
-            _ = ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
+            UefiPackage.RunFireAndForget(async () =>
             {
                 await UefiBuildService.RunBuildAsync(false, false);
-            });
+            }, "UefiDevKit/Build");
+        }
+
+        private void BuildModule_Click(object sender, RoutedEventArgs e)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            string? inf = EditorContextCommands.ResolveSelectedOrActiveInf() ?? UefiBuildService.ResolveActiveInfFile();
+            UefiPackage.RunFireAndForget(async () =>
+            {
+                if (string.IsNullOrEmpty(inf))
+                {
+                    await UefiBuildService.WriteLineAsync("Warning: Open a .c or .inf file (or select a project) to build a single module.");
+                    return;
+                }
+                await UefiBuildService.RunModuleBuildAsync(inf!);
+            }, "UefiDevKit/BuildModule");
         }
 
         private void Rebuild_Click(object sender, RoutedEventArgs e)
         {
-            _ = ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
+            UefiPackage.RunFireAndForget(async () =>
             {
                 await UefiBuildService.RunBuildAsync(true, true);
-            });
+            }, "UefiDevKit/Rebuild");
         }
 
         private void Clean_Click(object sender, RoutedEventArgs e)
         {
-            _ = ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
+            UefiPackage.RunFireAndForget(async () =>
             {
                 await UefiBuildService.RunBuildAsync(true, false);
-            });
+            }, "UefiDevKit/Clean");
+        }
+
+        private void CancelBuild_Click(object sender, RoutedEventArgs e)
+        {
+            UefiBuildService.CancelBuild();
         }
 
         private void Qemu_Click(object sender, RoutedEventArgs e)
         {
-            _ = ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
+            UefiPackage.RunFireAndForget(async () =>
             {
-                await QemuRunnerService.LaunchQemuAsync();
-            });
+                await QemuRunnerService.LaunchQemuAsync(waitForGdb: false);
+            }, "UefiDevKit/RunQemu");
+        }
+
+        private void QemuGdb_Click(object sender, RoutedEventArgs e)
+        {
+            UefiPackage.RunFireAndForget(async () =>
+            {
+                await QemuRunnerService.LaunchQemuAsync(waitForGdb: true);
+            }, "UefiDevKit/RunQemuGdb");
+        }
+
+        private void StopQemu_Click(object sender, RoutedEventArgs e)
+        {
+            QemuRunnerService.StopQemu();
         }
 
         private void OpenShell_Click(object sender, RoutedEventArgs e)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
+            if (!OpenPromptCommand.LaunchDeveloperShell(out string? error))
+            {
+                ShowWorkspaceFeedback(StatusKind.Error, $"Could not start Developer Shell: {error}");
+            }
+        }
+
+        private void OpenRunDisk_Click(object sender, RoutedEventArgs e)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
             var options = UefiOptionsPage.Instance;
             string workspace = UefiBuildService.ResolveWorkspace(options);
-            string edkSetup = Path.Combine(workspace, "edksetup.bat");
-
-            string initCmd = File.Exists(edkSetup)
-                ? $"/k \"cd /d \"{workspace}\" && call edksetup.bat\""
-                : $"/k \"cd /d \"{workspace}\"\"";
-
-            var psi = new System.Diagnostics.ProcessStartInfo
-            {
-                FileName = "cmd.exe",
-                Arguments = initCmd,
-                WorkingDirectory = Directory.Exists(workspace) ? workspace : Environment.CurrentDirectory,
-                UseShellExecute = true
-            };
+            string fatDir = !string.IsNullOrWhiteSpace(options.VirtualFatDir)
+                ? options.VirtualFatDir
+                : Path.Combine(Directory.Exists(workspace) ? workspace : (UefiBuildService.ResolveSolutionDirectory() ?? Environment.CurrentDirectory), "run_disk");
 
             try
             {
-                System.Diagnostics.Process.Start(psi);
+                Directory.CreateDirectory(fatDir);
+                Process.Start(new ProcessStartInfo { FileName = fatDir, UseShellExecute = true });
             }
-            catch { }
+            catch (Exception ex)
+            {
+                ShowWorkspaceFeedback(StatusKind.Warning, $"Could not open '{fatDir}': {ex.Message}");
+            }
         }
 
         private void OpenSettings_Click(object sender, RoutedEventArgs e)
         {
-            _ = ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
+            UefiPackage.RunFireAndForget(async () =>
             {
                 await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
                 UefiPackage.Instance?.ShowOptionPage(typeof(UefiOptionsPage));
-            });
+            }, "UefiDevKit/OpenSettings");
         }
     }
 }

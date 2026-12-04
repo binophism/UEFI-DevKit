@@ -34,9 +34,20 @@ set(_required
   ProjectTemplates/UefiTemplates.vstman
   ProjectTemplates/UefiApplication/UefiApplication.vstemplate
   ProjectTemplates/UefiDriver/UefiDriver.vstemplate
+  ProjectTemplates/UefiRuntimeDriver/UefiRuntimeDriver.vstemplate
+  ProjectTemplates/UefiLibrary/UefiLibrary.vstemplate
+  ItemTemplates/Edk2Inf/Edk2Inf.vstemplate
+  ItemTemplates/Edk2Dec/Edk2Dec.vstemplate
+  ItemTemplates/Edk2Dsc/Edk2Dsc.vstemplate
+  ItemTemplates/Edk2Fdf/Edk2Fdf.vstemplate
+  ItemTemplates/UefiVfr/UefiVfr.vstemplate
+  ItemTemplates/UefiUni/UefiUni.vstemplate
+  ItemTemplates/UefiAsl/UefiAsl.vstemplate
   Snippets/uefi_app.snippet
   Snippets/uefi_dxe.snippet
   Snippets/uefi_inf.snippet
+  Snippets/uefi_peim.snippet
+  Snippets/uefi_protocol.snippet
   Resources/UefiPackage.ico)
 
 set(_missing "")
