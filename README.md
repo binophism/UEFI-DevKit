@@ -293,6 +293,8 @@ Open **UEFI Tools & Explorer** and click **Apply & fix headers** after setting y
 ## Author
 
 **MohammadMahdi Anbaraki**
+**Amir Mohammad Jahangirzad**
+
 
 - Repository: [github.com/binophism/UEFI-DevKit](https://github.com/binophism/UEFI-DevKit)
 
