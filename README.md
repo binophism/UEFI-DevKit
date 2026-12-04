@@ -293,6 +293,7 @@ Open **UEFI Tools & Explorer** and click **Apply & fix headers** after setting y
 ## Author
 
 **MohammadMahdi Anbaraki**
+
 **Amir Mohammad Jahangirzad**
 
 
